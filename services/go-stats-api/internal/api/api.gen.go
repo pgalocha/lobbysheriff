@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/gofiber/fiber/v3"
@@ -32,6 +33,39 @@ func (e HealthStatus) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// Defines values for ScoreMetric.
+const (
+	Adr          ScoreMetric = "adr"
+	HeadshotPct  ScoreMetric = "headshot_pct"
+	KdRatio      ScoreMetric = "kd_ratio"
+	MvpsPerMatch ScoreMetric = "mvps_per_match"
+	WinRate      ScoreMetric = "win_rate"
+)
+
+// Valid indicates whether the value is a known member of the ScoreMetric enum.
+func (e ScoreMetric) Valid() bool {
+	switch e {
+	case Adr:
+		return true
+	case HeadshotPct:
+		return true
+	case KdRatio:
+		return true
+	case MvpsPerMatch:
+		return true
+	case WinRate:
+		return true
+	default:
+		return false
+	}
+}
+
+// EloPoint defines model for EloPoint.
+type EloPoint struct {
+	Date string `json:"date"`
+	Elo  int    `json:"elo"`
 }
 
 // Error defines model for Error.
@@ -63,6 +97,186 @@ type HealthReport struct {
 
 // HealthStatus defines model for HealthStatus.
 type HealthStatus string
+
+// LobbyData defines model for LobbyData.
+type LobbyData struct {
+	GeneratedAt time.Time `json:"generated_at"`
+	Lobby       LobbyInfo `json:"lobby"`
+
+	// Missing Jogadores do lobby que não foram encontrados na FACEIT nesta atualização
+	Missing *[]string `json:"missing,omitempty"`
+
+	// Ranking Ranking da semana em curso, já ordenado
+	Ranking []RankingRow `json:"ranking"`
+	Rules   LobbyRules   `json:"rules"`
+
+	// Sample true nos dados de exemplo (frontend/public/mock)
+	Sample bool `json:"sample"`
+
+	// Sheriffs Sheriffs coroados, do mais recente para o mais antigo
+	Sheriffs []WeeklySheriff `json:"sheriffs"`
+	Week     LobbyWeek       `json:"week"`
+}
+
+// LobbyInfo defines model for LobbyInfo.
+type LobbyInfo struct {
+	// Name Example: VILA REAL DINAMITOS
+	Name string `json:"name"`
+}
+
+// LobbyRules defines model for LobbyRules.
+type LobbyRules struct {
+	// MinMatches Partidas BO1 mínimas na semana para pontuar
+	MinMatches int `json:"min_matches"`
+}
+
+// LobbyWeek defines model for LobbyWeek.
+type LobbyWeek struct {
+	// CrowningAt Domingo às 23:59 em Lisboa, quando a semana fecha
+	CrowningAt time.Time `json:"crowning_at"`
+
+	// End Domingo (hora de Lisboa)
+	End string `json:"end"`
+
+	// Matches Partidas BO1 distintas jogadas por jogadores do lobby
+	Matches int `json:"matches"`
+
+	// Start Segunda-feira (hora de Lisboa)
+	Start string `json:"start"`
+}
+
+// PeriodStats defines model for PeriodStats.
+type PeriodStats struct {
+	Adr         float32 `json:"adr"`
+	HeadshotPct float32 `json:"headshot_pct"`
+	KdRatio     float32 `json:"kd_ratio"`
+	Matches     int     `json:"matches"`
+
+	// MvpsPerMatch null quando a FACEIT não o fornece (o lifetime não tem MVPs)
+	MvpsPerMatch *float32 `json:"mvps_per_match"`
+	WinRate      float32  `json:"win_rate"`
+}
+
+// PlayerData defines model for PlayerData.
+type PlayerData struct {
+	// EloHistory Um ponto por dia (hora de Lisboa); a FACEIT não guarda este histórico
+	EloHistory  []EloPoint  `json:"elo_history"`
+	GeneratedAt time.Time   `json:"generated_at"`
+	Lifetime    PeriodStats `json:"lifetime"`
+	Lobby       PlayerLobby `json:"lobby"`
+
+	// Matches Últimas partidas BO1 de matchmaking, da mais recente para a mais antiga
+	Matches []PlayerMatch `json:"matches"`
+	Player  PlayerProfile `json:"player"`
+	Sample  bool          `json:"sample"`
+
+	// Week Métricas da semana em curso (os campos de PeriodStats e a pontuação)
+	Week PlayerWeek `json:"week"`
+}
+
+// PlayerLobby defines model for PlayerLobby.
+type PlayerLobby struct {
+	Name    string `json:"name"`
+	Players int    `json:"players"`
+
+	// Position null se ainda não pontua esta semana
+	Position *int `json:"position"`
+}
+
+// PlayerMatch defines model for PlayerMatch.
+type PlayerMatch struct {
+	Adr     float32 `json:"adr"`
+	Assists int     `json:"assists"`
+	Deaths  int     `json:"deaths"`
+
+	// FaceitUrl Sala da partida na FACEIT
+	FaceitUrl   string    `json:"faceit_url"`
+	FinishedAt  time.Time `json:"finished_at"`
+	HeadshotPct float32   `json:"headshot_pct"`
+	KdRatio     float32   `json:"kd_ratio"`
+	Kills       int       `json:"kills"`
+
+	// Map Example: de_mirage
+	Map string `json:"map"`
+
+	// MapImage Imagem do mapa (CDN da FACEIT), quando conhecida
+	MapImage *string `json:"map_image,omitempty"`
+	MatchId  string  `json:"match_id"`
+	Mvps     int     `json:"mvps"`
+
+	// Rating Rating 1.0 da HLTV, calculado a partir de kills, mortes, rondas e
+	// multi-kills (a FACEIT não fornece rating).
+	Rating     float32 `json:"rating"`
+	RoundsLost int     `json:"rounds_lost"`
+	RoundsWon  int     `json:"rounds_won"`
+	Won        bool    `json:"won"`
+}
+
+// PlayerProfile defines model for PlayerProfile.
+type PlayerProfile struct {
+	Avatar        *string `json:"avatar,omitempty"`
+	Country       string  `json:"country"`
+	Elo           int     `json:"elo"`
+	EloWeekChange int     `json:"elo_week_change"`
+	FaceitUrl     string  `json:"faceit_url"`
+	Nickname      string  `json:"nickname"`
+	PlayerId      string  `json:"player_id"`
+	Region        string  `json:"region"`
+	SkillLevel    int     `json:"skill_level"`
+}
+
+// PlayerWeek Métricas da semana em curso (os campos de PeriodStats e a pontuação)
+type PlayerWeek struct {
+	Adr          float32     `json:"adr"`
+	Breakdown    []ScorePart `json:"breakdown"`
+	End          string      `json:"end"`
+	HeadshotPct  float32     `json:"headshot_pct"`
+	KdRatio      float32     `json:"kd_ratio"`
+	Matches      int         `json:"matches"`
+	MvpsPerMatch *float32    `json:"mvps_per_match"`
+	Score        *float32    `json:"score"`
+	Start        string      `json:"start"`
+	WinRate      float32     `json:"win_rate"`
+	Wins         int         `json:"wins"`
+}
+
+// RankingRow defines model for RankingRow.
+type RankingRow struct {
+	Adr          float32 `json:"adr"`
+	HeadshotPct  float32 `json:"headshot_pct"`
+	KdRatio      float32 `json:"kd_ratio"`
+	Matches      int     `json:"matches"`
+	MvpsPerMatch float32 `json:"mvps_per_match"`
+	Nickname     string  `json:"nickname"`
+
+	// Score 0-100; null abaixo do mínimo de partidas
+	Score *float32 `json:"score"`
+	Wins  int      `json:"wins"`
+}
+
+// ScoreMetric defines model for ScoreMetric.
+type ScoreMetric string
+
+// ScorePart defines model for ScorePart.
+type ScorePart struct {
+	Metric ScoreMetric `json:"metric"`
+
+	// PctOfBest Valor em % do melhor do lobby nessa semana
+	PctOfBest int     `json:"pct_of_best"`
+	Value     float32 `json:"value"`
+}
+
+// WeeklySheriff defines model for WeeklySheriff.
+type WeeklySheriff struct {
+	Matches int `json:"matches"`
+
+	// Nickname Nickname na semana em que venceu
+	Nickname  string  `json:"nickname"`
+	PlayerId  string  `json:"player_id"`
+	Score     float32 `json:"score"`
+	WeekEnd   string  `json:"week_end"`
+	WeekStart string  `json:"week_start"`
+}
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -176,27 +390,51 @@ func RegisterHandlersWithOptions(router fiber.Router, si ServerInterface, option
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"vFbdbhTHEn6VUp9zAdIws+BzjtDcIeNDLAw4XnJlW3HtdO1MQ0/XuKtnwmKtxEPkBRBSUCLliovcZ9+E",
-	"J4l6Zv2za2+ACHHl8W7X9Fff99VXe6YKrht25IKo/ExJUVGN/eOO9+zjA2ptgmGHdt9zQz4YEpVP0Qol",
-	"qrny0ZnSFNDY5aMU3jSxUOXqIQW0FQlohA6t0bh4v3jHCZy26DQDQ0PaaAa3eMdQtHXjCRgKdsFjYJUo",
-	"E6juXxxmDalcSfDGlWqenH+A3uMs/k/nwFchPCEnWFINlsrF7x1ZlSh6hXVjY/XyeuO6xVtrNKuL955f",
-	"NE+Up9PWeNIqP1zecnxxjCcvqAjx/u8Ibai2KypefiF9FgO5Yvbj0OgFuHuJmrKvMahcGRf+9x+VqNo4",
-	"U7e1ykcXCIwLVJKPECRgaPuX/NvTVOXqX9mlztlS5GwAOh7Orve3fEVyFdTmbg+oYR++sN0iUiSbiz4H",
-	"/UDzPFkT+4CktQE1Q8MeNDXk9OI3VxiEW/VMTm0CnrSRBD6++eX2VSecqf77dTm2LklVbaN6srS5ptrd",
-	"tWPzGxj7muIsKdwszPjiMnLRLocRVqI0/+TU8XWPzxNl3JSvT8/YuMKzM6+HwYWCa0D4/4Ptnd3nCYjD",
-	"RioOkkCDPhiNkoBH99K4UoBgjyeT2bgib6bTGAFjqtFheuSO3I4EgqkpKjKeYfErIEzZBQJN0JHXqClW",
-	"PNjfzWMgLD5oUzI86o+W5KPEOFwadbZ05G6dlAwlOfIYCNIsTdMToBpOhHxnCpKs5DuRQbmDjTm5DQQI",
-	"27swRVshSPzPRC/U5MLQ7ZHjFhAKtjR0v88SanSgTUe+NJ7q9MjFWTEFOeld5LCOzEY/e0MB/Qw+vvkZ",
-	"AmsWYAFtPJnAAp4iLtQc9Wy9VbmqQmgkz7LShKqdpAXXWVOi5aLCzEYqZaAym1ieZDVKIJ/t7W7vPB3v",
-	"9IloQh9qK7T/+Qdc7VslqiMvg7qj9G46ipXckItf5morHaVbKlENhqr3T1b1hoqPJYXrDtmRft4ILIbl",
-	"qGmCAjWuzF8KzwT0xTpggZikAl3kVRYfopZ45Bgsl72bcNgJ9CpOcsUSBBzV0AZjzWvU7EkG8mNwYASz",
-	"q1WuHlEYJkDF0ZGGnQyZcm80in/iaiE3RFbTWFP0pdkLYXe5CD9vSJfh10/PKifPWaMAygoDUfuIJy4h",
-	"I5H1/462vhmkfbIMNTkWaOtVacC4S2S2Dx2hovUmzFR+eJwoaesa/exS7EFHHNYllhLzZWmT41ieWdPR",
-	"642W2XXaFAgYTSdw2saV33guSISBJCzeQmc6TuFpdEAXfRzPMzyZjb/f623AcNDn+JHrrcLwuJ2QdxRI",
-	"Bt94Ms4UBj3Ei5rzHxzXeu+nf4OR9kxHjkQ+baVAr0LWWDRril3+0Hj2WN0Yu2sqnbMQ+/9bJa5gu1EB",
-	"T6hnmyXY9+wCD3PmqaAJeQh+8XZKJZ9zFW52cRToHa+YOb2JvQNCbb4tff947j4NYDwsEfjBYYfG4sTS",
-	"Zwn6VcbuKpXX1e4LfUx1lR+uC73HBVq4pbl4SR764BCCDB5SB9vsAhpH/vbKCsqzzMaqGLr5/dH9kZof",
-	"X9y7If41Q79mF+/jKtDrEqjkfDEuYc+P538NAA==",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

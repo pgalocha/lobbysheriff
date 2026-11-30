@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "last_closed_week": "2026-11-30",
+  "sheriffs": [
+    {
+      "player_id": "id-NEYL",
+      "nickname": "NEYL",
+      "week_start": "2026-11-30",
+      "week_end": "2026-12-06",
+      "score": 100,
+      "matches": 2
+    }
+  ],
+  "elo": {
+    "id-NEYL": [
+      {
+        "date": "2026-12-06",
+        "elo": 2050
+      },
+      {
+        "date": "2026-12-10",
+        "elo": 2102
+      }
+    ],
+    "id-kSHARK": [
+      {
+        "date": "2026-12-10",
+        "elo": 2900
+      }
+    ]
+  }
+}

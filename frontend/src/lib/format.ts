@@ -41,6 +41,12 @@ export function formatLisbonDateTime(iso: string): string {
   return `${get('weekday')}, ${Number(get('day'))} ${month}, ${get('hour')}:${get('minute')}`
 }
 
+/** Data de uma partida em hora de Lisboa: { day: "qui., 26 nov", time: "21:17" }. */
+export function formatMatchDate(iso: string): { day: string; time: string } {
+  const [weekday = '', day = '', time = ''] = formatLisbonDateTime(iso).split(', ')
+  return { day: `${weekday.slice(0, 3)}., ${day}`, time }
+}
+
 /** Instante em hora de Lisboa, sem dia da semana: "2 dez, 14:07". */
 export function formatLisbonShort(iso: string): string {
   return formatLisbonDateTime(iso).replace(/^[^,]+, /, '')

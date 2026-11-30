@@ -1,9 +1,12 @@
 version: 2
+# cooldown: só propõe versões publicadas há pelo menos 14 dias (regra do projeto).
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
 
   # Descomentar à medida que cada serviço for criado
   # (o Dependabot dá erro se a pasta/manifesto ainda não existir).
@@ -12,6 +15,8 @@ updates:
     directory: /services/go-stats-api
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
 
   - package-ecosystem: docker
     directories:
@@ -19,11 +24,15 @@ updates:
       - /.devcontainer
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
 
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
     ignore:
       # Ficar numa série LTS do MySQL. As versões YY.M (ex.: 26.7) são Innovation,
       # com suporte só até à seguinte. Mudar de série (ex.: 8.4 → 9.7 LTS) é manual,
@@ -35,6 +44,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
 
   # - package-ecosystem: composer
   #   directory: /services/php-players-api
@@ -51,6 +62,11 @@ updates:
     groups:
       vue-vite:
         patterns: ["vue", "vue-*", "@vue/*", "vite", "@vitejs/*", "vitest", "typescript"]
+    ignore:
+      # O TypeScript 7 (reescrito em Go) mudou a API que o vue-tsc usa. Subir de
+      # major só quando o vue-tsc anunciar suporte.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   # Acrescentar ao bloco "docker" acima: /services/php-players-api (e /frontend se
   # passar a ter Dockerfile)

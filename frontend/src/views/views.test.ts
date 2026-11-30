@@ -104,7 +104,11 @@ describe('PlayerView', () => {
     const lifetime = w.findAll('.metric-value').map((m) => m.text())
     expect(lifetime).toContain('53%')
     expect(lifetime.at(-1)).toBe('—') // a FACEIT não dá MVPs no lifetime
-    expect(w.findAll('tbody tr')).toHaveLength(8)
+    const rows = w.findAll('tbody tr')
+    expect(rows).toHaveLength(8)
+    expect(rows[0]!.find('.rating').text()).toBe('1.62')
+    expect(rows[0]!.find('.match-link').attributes('href')).toMatch(/^https:\/\/www\.faceit\.com\/en\/cs2\/room\//)
+    expect(rows[0]!.find('.date-day').text()).toBe('sex., 27 nov')
   })
 
   it('jogador sem perfil mostra aviso e link para o lobby', async () => {

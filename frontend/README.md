@@ -12,10 +12,11 @@ Não há servidor nem base de dados: o site lê ficheiros JSON estáticos.
 | `data/` | Produção (GitHub Pages) | Gerados de hora a hora pelo `go-stats-api export` no GitHub Actions, com a FACEIT real. **Não estão no repositório.** |
 | [`public/mock/`](public/mock/) | `npm run dev` e testes | Dados de exemplo (nicks reais, números inventados). |
 
-O formato está em [`src/types.ts`](src/types.ts) e tem de ficar igual a
-[`internal/export/types.go`](../services/go-stats-api/internal/export/types.go). É também o
-formato previsto para a futura API, por isso, quando ela existir, só muda
-[`src/api.ts`](src/api.ts). A FACEIT nunca é chamada a partir do browser: a `FACEIT_API_KEY` só
+O formato está no contrato ([`contracts/openapi/go-stats-api.yaml`](../contracts/openapi/go-stats-api.yaml),
+schemas `LobbyData` e `PlayerData`). Os tipos TypeScript são gerados a partir dele
+(`npm run gen:types` → [`src/contract.gen.ts`](src/contract.gen.ts); nunca editar à mão) e o Go
+valida o output do export e os dados de exemplo contra os mesmos schemas. É também o formato
+previsto para a futura API, por isso, quando ela existir, só muda [`src/api.ts`](src/api.ts). A FACEIT nunca é chamada a partir do browser: a `FACEIT_API_KEY` só
 existe no GitHub Actions (Environment `faceit`).
 
 Ficheiros em `data/`:
@@ -58,6 +59,7 @@ npm run dev          # http://localhost:5173/lobbysheriff/ (dados de exemplo)
 npm test             # vitest
 npm run typecheck    # vue-tsc
 npm run build        # gera dist/ (sem data/: essa vem do export)
+npm run gen:types    # regenera src/contract.gen.ts depois de mudar o contrato
 ```
 
 Sem Dev Container, num container descartável (a partir de `frontend/`):
@@ -75,7 +77,18 @@ docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/app -w /app -
 - Em cada push para `master`, de hora a hora (minuto 17) e com "Run workflow": export da
   FACEIT, build e publicação no GitHub Pages.
 
-Para mudar o lobby (nome ou nicks), editar [`config/lobby.json`](../config/lobby.json).
+Para mudar o lobby, editar [`config/lobby.json`](../config/lobby.json). Os jogadores são
+identificados pelo `player_id` da FACEIT (não muda quando mudam de nick); para o obter:
+`go-stats-api faceit player <nick>`. O `nickname` no ficheiro é só para leitura: o site mostra
+sempre o nick atual, e o export avisa quando difere.
+
+## Últimas partidas no perfil
+
+Cada partida mostra data e hora (Lisboa), resultado, **rating**, K/D/A, K/D, ADR, HS%, MVPs,
+ícone do mapa e o link para a sala na FACEIT. O rating é o **Rating 1.0 da HLTV**, calculado
+pelo export a partir de kills, mortes, rondas e multi-kills, porque a FACEIT não fornece rating
+(sites como o da FACEIT Analyser usam variantes; os valores podem diferir ligeiramente). O Elo
+de cada partida não existe na Data API da FACEIT.
 
 ### Recuperar o histórico
 

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,7 +37,17 @@ type fakeSource struct {
 	err     error // devolvido por GetPlayerStats (simula a FACEIT em baixo)
 }
 
-func (f fakeSource) GetPlayerByNickname(_ context.Context, nick string) (faceit.Player, error) {
+// lobbyOf monta um lobby com player_id = "id-<nick>".
+func lobbyOf(name string, nicks ...string) Lobby {
+	l := Lobby{Name: name}
+	for _, n := range nicks {
+		l.Players = append(l.Players, LobbyPlayer{PlayerID: "id-" + n, Nickname: n})
+	}
+	return l
+}
+
+func (f fakeSource) GetPlayer(_ context.Context, id string) (faceit.Player, error) {
+	nick := strings.TrimPrefix(id, "id-")
 	p, ok := f.players[nick]
 	if !ok {
 		return faceit.Player{}, &faceit.APIError{StatusCode: 404}
@@ -54,27 +65,43 @@ func (f fakeSource) GetPlayerStats(context.Context, string, string) (faceit.Play
 	if f.err != nil {
 		return faceit.PlayerStats{}, f.err
 	}
-	return faceit.PlayerStats{Lifetime: map[string]any{
-		"Matches": "412", "Win Rate %": "53", "Average K/D Ratio": "1.12", "K/D Ratio": "461.44",
-		"ADR": "79.3", "Average Headshots %": "48",
-	}}, nil
+	return faceit.PlayerStats{
+		Lifetime: map[string]any{
+			"Matches": "412", "Win Rate %": "53", "Average K/D Ratio": "1.12", "K/D Ratio": "461.44",
+			"ADR": "79.3", "Average Headshots %": "48",
+		},
+		Segments: []faceit.StatsSegment{{Label: "Mirage", Type: "Map", Mode: "5v5", ImgSmall: "https://img.test/mirage.jpg"}},
+	}, nil
 }
 
-func (f fakeSource) GetPlayerHistory(_ context.Context, id string, _ faceit.HistoryOptions) (faceit.MatchHistory, error) {
+// page devolve os índices [offset, offset+limit) de n elementos.
+func page(n, offset, limit int) (int, int) {
+	return min(offset, n), min(offset+limit, n)
+}
+
+func (f fakeSource) GetPlayerHistory(_ context.Context, id string, o faceit.HistoryOptions) (faceit.MatchHistory, error) {
 	var h faceit.MatchHistory
-	for _, m := range f.players[id[len("id-"):]].matches {
+	ms := f.players[strings.TrimPrefix(id, "id-")].matches
+	from, to := page(len(ms), o.Offset, o.Limit)
+	for _, m := range ms[from:to] {
 		comp := m.competition
 		if comp == "" {
 			comp = "matchmaking"
 		}
-		h.Items = append(h.Items, faceit.MatchSummary{MatchID: m.id, CompetitionType: comp, Status: "finished"})
+		at, _ := time.Parse(time.RFC3339, m.at)
+		h.Items = append(h.Items, faceit.MatchSummary{
+			MatchID: m.id, CompetitionType: comp, Status: "finished", FinishedAt: at.Unix(),
+			FaceitURL: "https://www.faceit.com/{lang}/cs2/room/" + m.id,
+		})
 	}
 	return h, nil
 }
 
-func (f fakeSource) GetPlayerMatchStats(_ context.Context, id, _ string, _ faceit.MatchStatsOptions) (faceit.PlayerMatchStatsList, error) {
+func (f fakeSource) GetPlayerMatchStats(_ context.Context, id, _ string, o faceit.MatchStatsOptions) (faceit.PlayerMatchStatsList, error) {
 	var l faceit.PlayerMatchStatsList
-	for _, m := range f.players[id[len("id-"):]].matches {
+	ms := f.players[strings.TrimPrefix(id, "id-")].matches
+	from, to := page(len(ms), o.Offset, o.Limit)
+	for _, m := range ms[from:to] {
 		at, err := time.Parse(time.RFC3339, m.at)
 		if err != nil {
 			return l, err
@@ -91,6 +118,7 @@ func (f fakeSource) GetPlayerMatchStats(_ context.Context, id, _ string, _ facei
 			"Final Score": final, "Rounds": "22", "Score": "13 / 9",
 			"Kills": strconv.Itoa(m.kills), "Deaths": strconv.Itoa(m.deaths), "Assists": "3",
 			"Headshots": strconv.Itoa(m.kills / 2), "MVPs": strconv.Itoa(m.mvps), "ADR": "80.5",
+			"Double Kills": strconv.Itoa(m.kills / 10), "Triple Kills": "0", "Quadro Kills": "0", "Penta Kills": "0",
 			"Match Finished At": strconv.FormatInt(at.UnixMilli(), 10),
 		}})
 	}
@@ -122,7 +150,7 @@ func TestRunFirstExecution(t *testing.T) {
 		}},
 		"zorgmc": {elo: 1500},
 	}}
-	lobby := Lobby{Name: "VILA REAL DINAMITOS", Players: []string{"NEYL", "kSHARK", "zorgmc", "sumiu"}}
+	lobby := lobbyOf("VILA REAL DINAMITOS", "NEYL", "kSHARK", "zorgmc", "sumiu")
 	now := mustTime(t, "2026-12-02T12:00:00Z") // quarta-feira
 
 	res, err := Run(t.Context(), src, lobby, nil, now, sheriff.DefaultRules)
@@ -205,7 +233,7 @@ func TestRunCrownsClosedWeek(t *testing.T) {
 			{id: "e", at: "2026-12-07T00:10:00Z", won: true, kills: 1, deaths: 1},
 		}},
 	}}
-	lobby := Lobby{Name: "L", Players: []string{"NEYL", "Deadshot7"}}
+	lobby := lobbyOf("L", "NEYL", "Deadshot7")
 	prev := &State{
 		Version:        StateVersion,
 		LastClosedWeek: "2026-11-23",
@@ -254,7 +282,7 @@ func TestRunWeekWithoutMinimumHasNoSheriff(t *testing.T) {
 		"NEYL": {elo: 1800, matches: []fakeMatch{{id: "a", at: "2026-12-01T21:00:00Z", won: true, kills: 20, deaths: 10}}},
 	}}
 	prev := &State{Version: StateVersion, LastClosedWeek: "2026-11-23", Elo: map[string][]EloPoint{}}
-	res, err := Run(t.Context(), src, Lobby{Name: "L", Players: []string{"NEYL"}}, prev, mustTime(t, "2026-12-08T10:00:00Z"), sheriff.DefaultRules)
+	res, err := Run(t.Context(), src, lobbyOf("L", "NEYL"), prev, mustTime(t, "2026-12-08T10:00:00Z"), sheriff.DefaultRules)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -268,7 +296,7 @@ func TestRunWeekWithoutMinimumHasNoSheriff(t *testing.T) {
 
 func TestRunErrors(t *testing.T) {
 	ok := fakeSource{players: map[string]fakePlayer{"NEYL": {elo: 1}}}
-	lobby := Lobby{Name: "L", Players: []string{"NEYL"}}
+	lobby := lobbyOf("L", "NEYL")
 	now := mustTime(t, "2026-12-02T12:00:00Z")
 
 	tests := []struct {
@@ -279,8 +307,8 @@ func TestRunErrors(t *testing.T) {
 	}{
 		{name: "FACEIT em baixo cancela tudo", src: fakeSource{players: ok.players, err: &faceit.APIError{StatusCode: 503}}, lobby: lobby},
 		{name: "key inválida", src: fakeSource{players: ok.players, err: &faceit.APIError{StatusCode: 401}}, lobby: lobby},
-		{name: "nenhum jogador encontrado", src: ok, lobby: Lobby{Name: "L", Players: []string{"x"}}},
-		{name: "lobby inválido", src: ok, lobby: Lobby{Name: "L", Players: []string{"a", "A"}}},
+		{name: "nenhum jogador encontrado", src: ok, lobby: lobbyOf("L", "x")},
+		{name: "lobby inválido", src: ok, lobby: Lobby{Name: "L", Players: []LobbyPlayer{{PlayerID: "a", Nickname: "a"}, {PlayerID: "a", Nickname: "A"}}}},
 		{name: "state noutra versão", src: ok, lobby: lobby, prev: &State{Version: 99, LastClosedWeek: "2026-11-23"}},
 		{name: "state com semana inválida", src: ok, lobby: lobby, prev: &State{Version: StateVersion, LastClosedWeek: "x"}},
 	}
@@ -369,11 +397,13 @@ func TestLoadLobby(t *testing.T) {
 		body    string
 		wantErr bool
 	}{
-		{name: "válido", body: `{"name":"L","players":["a","b"]}`},
-		{name: "sem nome", body: `{"name":" ","players":["a"]}`, wantErr: true},
+		{name: "válido", body: `{"name":"L","players":[{"player_id":"1","nickname":"a"},{"player_id":"2","nickname":"b"}]}`},
+		{name: "sem nome", body: `{"name":" ","players":[{"player_id":"1","nickname":"a"}]}`, wantErr: true},
 		{name: "sem jogadores", body: `{"name":"L","players":[]}`, wantErr: true},
-		{name: "repetido", body: `{"name":"L","players":["NEYL","neyl"]}`, wantErr: true},
-		{name: "campo desconhecido", body: `{"name":"L","players":["a"],"x":1}`, wantErr: true},
+		{name: "sem player_id", body: `{"name":"L","players":[{"nickname":"a"}]}`, wantErr: true},
+		{name: "player_id repetido", body: `{"name":"L","players":[{"player_id":"1","nickname":"a"},{"player_id":"1","nickname":"b"}]}`, wantErr: true},
+		{name: "formato antigo (só nicks)", body: `{"name":"L","players":["a"]}`, wantErr: true},
+		{name: "campo desconhecido", body: `{"name":"L","players":[{"player_id":"1","nickname":"a"}],"x":1}`, wantErr: true},
 		{name: "JSON inválido", body: `{`, wantErr: true},
 	}
 	for i, tt := range tests {
@@ -401,5 +431,62 @@ func TestRepositoryLobbyIsValid(t *testing.T) {
 	}
 	if len(l.Players) != 15 {
 		t.Errorf("jogadores = %d, esperava 15", len(l.Players))
+	}
+}
+
+func TestRunPaginatesUntilOldestOpenWeek(t *testing.T) {
+	// 230 partidas na semana em curso: são precisas 3 páginas de 100.
+	var ms []fakeMatch
+	start := mustTime(t, "2026-11-30T08:00:00Z")
+	for i := range 230 {
+		at := start.Add(time.Duration(230-i) * 10 * time.Minute) // da mais recente para a mais antiga
+		ms = append(ms, fakeMatch{id: "m" + strconv.Itoa(i), at: at.Format(time.RFC3339), won: i%2 == 0, kills: 20, deaths: 15})
+	}
+	src := fakeSource{players: map[string]fakePlayer{"NEYL": {elo: 2000, matches: ms}}}
+
+	res, err := Run(t.Context(), src, lobbyOf("L", "NEYL"), nil, mustTime(t, "2026-12-03T12:00:00Z"), sheriff.DefaultRules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.Lobby.Ranking[0].Matches; got != 230 {
+		t.Errorf("partidas da semana = %d, esperava 230 (paginação)", got)
+	}
+}
+
+func TestRunMatchDetails(t *testing.T) {
+	src := fakeSource{players: map[string]fakePlayer{
+		"NEYL": {elo: 2000, matches: []fakeMatch{{id: "m1", at: "2026-12-01T21:00:00Z", won: true, kills: 24, deaths: 12}}},
+	}}
+	res, err := Run(t.Context(), src, lobbyOf("L", "NEYL"), nil, mustTime(t, "2026-12-02T12:00:00Z"), sheriff.DefaultRules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := res.Players["neyl.json"].Matches[0]
+	if m.FaceitURL != "https://www.faceit.com/en/cs2/room/m1" {
+		t.Errorf("faceit_url = %q", m.FaceitURL)
+	}
+	if m.MapImage != "https://img.test/mirage.jpg" {
+		t.Errorf("map_image = %q", m.MapImage)
+	}
+	if m.Rating <= 0 {
+		t.Errorf("rating = %v", m.Rating)
+	}
+	if res.Players["neyl.json"].Player.PlayerID != "id-NEYL" {
+		t.Errorf("player_id = %q", res.Players["neyl.json"].Player.PlayerID)
+	}
+}
+
+func TestRunWarnsOnNicknameChange(t *testing.T) {
+	src := fakeSource{players: map[string]fakePlayer{"NovoNick": {elo: 2000}}}
+	lobby := Lobby{Name: "L", Players: []LobbyPlayer{{PlayerID: "id-NovoNick", Nickname: "NickAntigo"}}}
+	res, err := Run(t.Context(), src, lobby, nil, mustTime(t, "2026-12-02T12:00:00Z"), sheriff.DefaultRules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := res.Players["novonick.json"]; !ok {
+		t.Errorf("o perfil devia usar o nick atual da FACEIT: %v", res.Players)
+	}
+	if len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0], "mudou de nick") {
+		t.Errorf("warnings = %v", res.Warnings)
 	}
 }

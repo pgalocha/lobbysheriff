@@ -165,6 +165,23 @@ func TestGetPlayerStats(t *testing.T) {
 			t.Errorf("Lifetime[%q] = %v, esperava %v", k, got, v)
 		}
 	}
+	if img := s.MapImages()[MapKey("de_mirage")]; img != "https://example.test/mirage-small.jpg" {
+		t.Errorf("imagem de de_mirage = %q", img)
+	}
+}
+
+func TestMapKey(t *testing.T) {
+	tests := []struct{ a, b string }{
+		{"de_mirage", "Mirage"},
+		{"de_dust2", "Dust2"},
+		{"de_dust2", "Dust 2"},
+		{"de_ancient", "ANCIENT"},
+	}
+	for _, tt := range tests {
+		if MapKey(tt.a) != MapKey(tt.b) {
+			t.Errorf("MapKey(%q) = %q ≠ MapKey(%q) = %q", tt.a, MapKey(tt.a), tt.b, MapKey(tt.b))
+		}
+	}
 }
 
 func TestGetPlayerHistory(t *testing.T) {

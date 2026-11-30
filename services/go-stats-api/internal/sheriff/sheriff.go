@@ -60,10 +60,39 @@ type Match struct {
 	Headshots  int
 	MVPs       int
 	ADR        float64
+	// Rondas com 2, 3, 4 e 5 kills (Double/Triple/Quadro/Penta Kills).
+	DoubleKills, TripleKills, QuadroKills, PentaKills int
+	// FaceitURL: sala da partida na FACEIT.
+	FaceitURL string
 }
 
 // Rounds devolve o número de rondas jogadas.
 func (m Match) Rounds() int { return m.RoundsWon + m.RoundsLost }
+
+// Médias de referência do Rating 1.0 da HLTV.
+const (
+	ratingAvgKPR = 0.679 // kills por ronda
+	ratingAvgSPR = 0.317 // sobrevivências por ronda
+	ratingAvgRMK = 1.277 // pontos de multi-kill por ronda
+)
+
+// Rating devolve o Rating 1.0 da HLTV da partida (a FACEIT não fornece
+// rating). As rondas com uma kill deduzem-se das kills que não fazem parte
+// de multi-kills. Devolve 0 se não houver rondas.
+func (m Match) Rating() float64 {
+	rounds := float64(m.Rounds())
+	if rounds == 0 {
+		return 0
+	}
+	multi := 2*m.DoubleKills + 3*m.TripleKills + 4*m.QuadroKills + 5*m.PentaKills
+	single := max(m.Kills-multi, 0)
+	rmk := float64(single + 4*m.DoubleKills + 9*m.TripleKills + 16*m.QuadroKills + 25*m.PentaKills)
+
+	kill := float64(m.Kills) / rounds / ratingAvgKPR
+	survival := (rounds - float64(m.Deaths)) / rounds / ratingAvgSPR
+	multiKill := rmk / rounds / ratingAvgRMK
+	return max((kill+0.7*survival+multiKill)/2.7, 0)
+}
 
 // Stats são as métricas agregadas de um conjunto de partidas.
 type Stats struct {

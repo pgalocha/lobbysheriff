@@ -136,3 +136,347 @@ components:
           items:
             type: string
 
+    # ─── Dados do site ────────────────────────────────────────────────
+    # Formato dos JSON que o `go-stats-api export` publica no GitHub Pages
+    # (data/lobby.json e data/players/<nick>.json) e que o frontend lê. São
+    # também as respostas previstas para os futuros endpoints de lobby e de
+    # jogador. Fonte única: o Go valida o output do export contra estes
+    # schemas (internal/export) e o frontend gera os tipos a partir daqui
+    # (frontend/src/contract.gen.ts).
+
+    LobbyData:
+      type: object
+      additionalProperties: false
+      required: [sample, generated_at, lobby, rules, week, ranking, sheriffs]
+      properties:
+        sample:
+          type: boolean
+          description: true nos dados de exemplo (frontend/public/mock)
+        generated_at:
+          type: string
+          format: date-time
+        lobby:
+          $ref: "#/components/schemas/LobbyInfo"
+        rules:
+          $ref: "#/components/schemas/LobbyRules"
+        week:
+          $ref: "#/components/schemas/LobbyWeek"
+        ranking:
+          type: array
+          description: Ranking da semana em curso, já ordenado
+          items:
+            $ref: "#/components/schemas/RankingRow"
+        sheriffs:
+          type: array
+          description: Sheriffs coroados, do mais recente para o mais antigo
+          items:
+            $ref: "#/components/schemas/WeeklySheriff"
+        missing:
+          type: array
+          description: Jogadores do lobby que não foram encontrados na FACEIT nesta atualização
+          items:
+            type: string
+
+    LobbyInfo:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          example: VILA REAL DINAMITOS
+
+    LobbyRules:
+      type: object
+      additionalProperties: false
+      required: [min_matches]
+      properties:
+        min_matches:
+          type: integer
+          minimum: 1
+          description: Partidas BO1 mínimas na semana para pontuar
+
+    LobbyWeek:
+      type: object
+      additionalProperties: false
+      required: [start, end, crowning_at, matches]
+      properties:
+        start:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Segunda-feira (hora de Lisboa)
+        end:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Domingo (hora de Lisboa)
+        crowning_at:
+          type: string
+          format: date-time
+          description: Domingo às 23:59 em Lisboa, quando a semana fecha
+        matches:
+          type: integer
+          minimum: 0
+          description: Partidas BO1 distintas jogadas por jogadores do lobby
+
+    RankingRow:
+      type: object
+      additionalProperties: false
+      required: [nickname, matches, wins, kd_ratio, adr, headshot_pct, mvps_per_match, score]
+      properties:
+        nickname:
+          type: string
+        matches:
+          type: integer
+          minimum: 0
+        wins:
+          type: integer
+          minimum: 0
+        kd_ratio:
+          type: number
+        adr:
+          type: number
+        headshot_pct:
+          type: number
+        mvps_per_match:
+          type: number
+        score:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 100
+          description: 0-100; null abaixo do mínimo de partidas
+
+    WeeklySheriff:
+      type: object
+      additionalProperties: false
+      required: [player_id, nickname, week_start, week_end, score, matches]
+      properties:
+        player_id:
+          type: string
+        nickname:
+          type: string
+          description: Nickname na semana em que venceu
+        week_start:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        week_end:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        score:
+          type: number
+          minimum: 0
+          maximum: 100
+        matches:
+          type: integer
+          minimum: 1
+
+    PlayerData:
+      type: object
+      additionalProperties: false
+      required: [sample, generated_at, player, lobby, week, lifetime, elo_history, matches]
+      properties:
+        sample:
+          type: boolean
+        generated_at:
+          type: string
+          format: date-time
+        player:
+          $ref: "#/components/schemas/PlayerProfile"
+        lobby:
+          $ref: "#/components/schemas/PlayerLobby"
+        week:
+          $ref: "#/components/schemas/PlayerWeek"
+        lifetime:
+          $ref: "#/components/schemas/PeriodStats"
+        elo_history:
+          type: array
+          description: Um ponto por dia (hora de Lisboa); a FACEIT não guarda este histórico
+          items:
+            $ref: "#/components/schemas/EloPoint"
+        matches:
+          type: array
+          description: Últimas partidas BO1 de matchmaking, da mais recente para a mais antiga
+          items:
+            $ref: "#/components/schemas/PlayerMatch"
+
+    PlayerProfile:
+      type: object
+      additionalProperties: false
+      required: [player_id, nickname, country, region, skill_level, elo, elo_week_change, faceit_url]
+      properties:
+        player_id:
+          type: string
+        nickname:
+          type: string
+        avatar:
+          type: string
+        country:
+          type: string
+        region:
+          type: string
+        skill_level:
+          type: integer
+        elo:
+          type: integer
+        elo_week_change:
+          type: integer
+        faceit_url:
+          type: string
+
+    PlayerLobby:
+      type: object
+      additionalProperties: false
+      required: [name, position, players]
+      properties:
+        name:
+          type: string
+        position:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: null se ainda não pontua esta semana
+        players:
+          type: integer
+          minimum: 1
+
+    PeriodStats:
+      type: object
+      additionalProperties: false
+      required: [matches, win_rate, kd_ratio, adr, headshot_pct, mvps_per_match]
+      properties:
+        matches:
+          type: integer
+          minimum: 0
+        win_rate:
+          type: number
+        kd_ratio:
+          type: number
+        adr:
+          type: number
+        headshot_pct:
+          type: number
+        mvps_per_match:
+          type: number
+          nullable: true
+          description: null quando a FACEIT não o fornece (o lifetime não tem MVPs)
+
+    PlayerWeek:
+      type: object
+      additionalProperties: false
+      description: Métricas da semana em curso (os campos de PeriodStats e a pontuação)
+      required: [start, end, matches, wins, win_rate, kd_ratio, adr, headshot_pct, mvps_per_match, score, breakdown]
+      properties:
+        start:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        end:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        matches:
+          type: integer
+          minimum: 0
+        wins:
+          type: integer
+          minimum: 0
+        win_rate:
+          type: number
+        kd_ratio:
+          type: number
+        adr:
+          type: number
+        headshot_pct:
+          type: number
+        mvps_per_match:
+          type: number
+          nullable: true
+        score:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 100
+        breakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScorePart"
+
+    ScoreMetric:
+      type: string
+      enum: [kd_ratio, adr, headshot_pct, win_rate, mvps_per_match]
+
+    ScorePart:
+      type: object
+      additionalProperties: false
+      required: [metric, value, pct_of_best]
+      properties:
+        metric:
+          $ref: "#/components/schemas/ScoreMetric"
+        value:
+          type: number
+        pct_of_best:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Valor em % do melhor do lobby nessa semana
+
+    EloPoint:
+      type: object
+      additionalProperties: false
+      required: [date, elo]
+      properties:
+        date:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        elo:
+          type: integer
+
+    PlayerMatch:
+      type: object
+      additionalProperties: false
+      required: [match_id, faceit_url, finished_at, map, won, rounds_won, rounds_lost, kills, deaths, assists, kd_ratio, adr, headshot_pct, mvps, rating]
+      properties:
+        match_id:
+          type: string
+        faceit_url:
+          type: string
+          description: Sala da partida na FACEIT
+        finished_at:
+          type: string
+          format: date-time
+        map:
+          type: string
+          example: de_mirage
+        map_image:
+          type: string
+          description: Imagem do mapa (CDN da FACEIT), quando conhecida
+        rating:
+          type: number
+          minimum: 0
+          description: |
+            Rating 1.0 da HLTV, calculado a partir de kills, mortes, rondas e
+            multi-kills (a FACEIT não fornece rating).
+        won:
+          type: boolean
+        rounds_won:
+          type: integer
+          minimum: 0
+        rounds_lost:
+          type: integer
+          minimum: 0
+        kills:
+          type: integer
+          minimum: 0
+        deaths:
+          type: integer
+          minimum: 0
+        assists:
+          type: integer
+          minimum: 0
+        kd_ratio:
+          type: number
+        adr:
+          type: number
+        headshot_pct:
+          type: number
+        mvps:
+          type: integer
+          minimum: 0

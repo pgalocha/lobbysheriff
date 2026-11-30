@@ -27,16 +27,19 @@ import (
 
 // Source é o que o export precisa da FACEIT (*faceit.Client implementa-o).
 type Source interface {
-	GetPlayerByNickname(ctx context.Context, nickname string) (faceit.Player, error)
+	GetPlayer(ctx context.Context, playerID string) (faceit.Player, error)
 	GetPlayerStats(ctx context.Context, playerID, gameID string) (faceit.PlayerStats, error)
 	GetPlayerHistory(ctx context.Context, playerID string, opts faceit.HistoryOptions) (faceit.MatchHistory, error)
 	GetPlayerMatchStats(ctx context.Context, playerID, gameID string, opts faceit.MatchStatsOptions) (faceit.PlayerMatchStatsList, error)
 }
 
 const (
-	// fetchLimit: partidas pedidas por jogador e por execução (máximo da
-	// FACEIT). Cobre a semana em curso e a anterior mesmo para quem joga muito.
-	fetchLimit = 100
+	// pageSize: partidas por pedido (máximo da FACEIT). Pede-se mais páginas
+	// só enquanto faltar chegar ao início da semana mais antiga por fechar.
+	pageSize = 100
+	// Offsets máximos da FACEIT: 1000 no histórico, 200 nas estatísticas.
+	maxHistoryOffset = 1000
+	maxStatsOffset   = 200
 	// recentMatches: partidas mostradas no perfil.
 	recentMatches = 10
 	// eloHistoryDays: dias de histórico de Elo guardados.
@@ -60,6 +63,8 @@ type collected struct {
 	player   faceit.Player
 	cs2      faceit.PlayerGame
 	lifetime map[string]any
+	// mapImages: imagem de cada mapa (faceit.MapKey → URL).
+	mapImages map[string]string
 	// matches: partidas BO1 de matchmaking, da mais recente para a mais antiga.
 	matches []sheriff.Match
 }
@@ -76,13 +81,18 @@ func Run(ctx context.Context, src Source, lobby Lobby, prev *State, now time.Tim
 		return Result{}, err
 	}
 
+	current := sheriff.WeekOf(now, sheriff.Lisbon)
+	// As partidas têm de cobrir desde a semana mais antiga por fechar.
+	last, _ := sheriff.ParseWeek(state.LastClosedWeek, sheriff.Lisbon) // validada em nextState
+	since := last.Next().Start
+
 	res := Result{Players: map[string]PlayerDoc{}}
 	var players []collected
 	var missing []string
-	for _, nick := range lobby.Players {
-		c, err := collect(ctx, src, nick, &res.Warnings)
+	for _, lp := range lobby.Players {
+		c, err := collect(ctx, src, lp, since, &res.Warnings)
 		if errors.Is(err, errMissingPlayer) {
-			missing = append(missing, nick)
+			missing = append(missing, lp.Nickname)
 			res.Warnings = append(res.Warnings, err.Error())
 			continue
 		}
@@ -98,7 +108,6 @@ func Run(ctx context.Context, src Source, lobby Lobby, prev *State, now time.Tim
 		return Result{}, errors.New("nenhum jogador do lobby foi encontrado na FACEIT")
 	}
 
-	current := sheriff.WeekOf(now, sheriff.Lisbon)
 	closeWeeks(&state, players, current, rules)
 	today := now.In(sheriff.Lisbon).Format(time.DateOnly)
 	for _, c := range players {
@@ -129,13 +138,18 @@ func FileName(nickname string) string {
 
 var errMissingPlayer = errors.New("jogador não encontrado")
 
-func collect(ctx context.Context, src Source, nick string, warnings *[]string) (collected, error) {
-	p, err := src.GetPlayerByNickname(ctx, nick)
+func collect(ctx context.Context, src Source, lp LobbyPlayer, since time.Time, warnings *[]string) (collected, error) {
+	label := lp.Nickname
+	p, err := src.GetPlayer(ctx, lp.PlayerID)
 	if errors.Is(err, faceit.ErrNotFound) {
-		return collected{}, fmt.Errorf("%w: %q não existe na FACEIT (mudou de nick?)", errMissingPlayer, nick)
+		return collected{}, fmt.Errorf("%w: %q (%s) não existe na FACEIT", errMissingPlayer, label, lp.PlayerID)
 	}
 	if err != nil {
-		return collected{}, fmt.Errorf("procurar %q: %w", nick, err)
+		return collected{}, fmt.Errorf("procurar %q: %w", label, err)
+	}
+	nick := p.Nickname
+	if !strings.EqualFold(nick, label) {
+		*warnings = append(*warnings, fmt.Sprintf("%s mudou de nick para %s (atualizar config/lobby.json)", label, nick))
 	}
 	cs2, ok := p.CS2()
 	if !ok {
@@ -146,26 +160,30 @@ func collect(ctx context.Context, src Source, nick string, warnings *[]string) (
 	if err != nil && !errors.Is(err, faceit.ErrNotFound) {
 		return collected{}, fmt.Errorf("estatísticas de %q: %w", nick, err)
 	}
-	hist, err := src.GetPlayerHistory(ctx, p.PlayerID, faceit.HistoryOptions{Game: faceit.GameCS2, Limit: fetchLimit})
+	history, err := fetchHistory(ctx, src, p.PlayerID, since)
 	if err != nil {
 		return collected{}, fmt.Errorf("histórico de %q: %w", nick, err)
 	}
-	list, err := src.GetPlayerMatchStats(ctx, p.PlayerID, faceit.GameCS2, faceit.MatchStatsOptions{Limit: fetchLimit})
+	items, err := fetchMatchStats(ctx, src, p.PlayerID, since)
 	if err != nil {
 		return collected{}, fmt.Errorf("partidas de %q: %w", nick, err)
 	}
 
 	// O endpoint de estatísticas por partida não indica o tipo de competição;
 	// o histórico sim. Só ficam partidas de matchmaking, terminadas e BO1.
-	mm := make(map[string]bool, len(hist.Items))
-	for _, h := range hist.Items {
+	mm := make(map[string]faceit.MatchSummary, len(history))
+	for _, h := range history {
 		if h.CompetitionType == competitionMatchmaking && strings.EqualFold(h.Status, "finished") {
-			mm[h.MatchID] = true
+			mm[h.MatchID] = h
 		}
 	}
-	c := collected{player: p, cs2: cs2, lifetime: stats.Lifetime}
-	for _, item := range list.Items {
-		if !mm[item.MatchID()] {
+	images := stats.MapImages()
+	c := collected{player: p, cs2: cs2, lifetime: stats.Lifetime, mapImages: images}
+	seen := map[string]bool{}
+	for _, item := range items {
+		id := item.MatchID()
+		h, ok := mm[id]
+		if !ok || seen[id] {
 			continue
 		}
 		if bo := item.Stats["Best Of"]; bo != "" && bo != "1" {
@@ -173,13 +191,59 @@ func collect(ctx context.Context, src Source, nick string, warnings *[]string) (
 		}
 		m, err := parseMatch(item)
 		if err != nil {
-			*warnings = append(*warnings, fmt.Sprintf("%s: partida %s ignorada: %v", nick, item.MatchID(), err))
+			*warnings = append(*warnings, fmt.Sprintf("%s: partida %s ignorada: %v", nick, id, err))
 			continue
 		}
+		m.FaceitURL = matchURL(h)
+		seen[id] = true
 		c.matches = append(c.matches, m)
 	}
 	slices.SortFunc(c.matches, func(a, b sheriff.Match) int { return b.FinishedAt.Compare(a.FinishedAt) })
 	return c, nil
+}
+
+// fetchHistory pede o histórico por páginas até cobrir desde since (ou até
+// ao fim do histórico / ao offset máximo da FACEIT).
+func fetchHistory(ctx context.Context, src Source, playerID string, since time.Time) ([]faceit.MatchSummary, error) {
+	var all []faceit.MatchSummary
+	for offset := 0; offset <= maxHistoryOffset; offset += pageSize {
+		page, err := src.GetPlayerHistory(ctx, playerID, faceit.HistoryOptions{Game: faceit.GameCS2, Offset: offset, Limit: pageSize})
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, page.Items...)
+		if len(page.Items) < pageSize || time.Unix(page.Items[len(page.Items)-1].FinishedAt, 0).Before(since) {
+			break
+		}
+	}
+	return all, nil
+}
+
+// fetchMatchStats é o fetchHistory das estatísticas por partida.
+func fetchMatchStats(ctx context.Context, src Source, playerID string, since time.Time) ([]faceit.PlayerMatchStats, error) {
+	var all []faceit.PlayerMatchStats
+	for offset := 0; offset <= maxStatsOffset; offset += pageSize {
+		page, err := src.GetPlayerMatchStats(ctx, playerID, faceit.GameCS2, faceit.MatchStatsOptions{Offset: offset, Limit: pageSize})
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, page.Items...)
+		if len(page.Items) < pageSize {
+			break
+		}
+		if at, ok := page.Items[len(page.Items)-1].FinishedAt(); ok && at.Before(since) {
+			break
+		}
+	}
+	return all, nil
+}
+
+// matchURL devolve o link da sala da partida na FACEIT.
+func matchURL(h faceit.MatchSummary) string {
+	if h.FaceitURL != "" {
+		return strings.ReplaceAll(h.FaceitURL, "{lang}", "en")
+	}
+	return "https://www.faceit.com/en/cs2/room/" + h.MatchID
 }
 
 // parseMatch converte as estatísticas da FACEIT (texto) numa partida.
@@ -201,6 +265,11 @@ func parseMatch(item faceit.PlayerMatchStats) (sheriff.Match, error) {
 		Headshots:  p.int(s, "Headshots"),
 		MVPs:       p.int(s, "MVPs"),
 		ADR:        p.float(s, "ADR"),
+
+		DoubleKills: p.int(s, "Double Kills"),
+		TripleKills: p.int(s, "Triple Kills"),
+		QuadroKills: p.int(s, "Quadro Kills"),
+		PentaKills:  p.int(s, "Penta Kills"),
 	}
 	if p.err != nil {
 		return sheriff.Match{}, p.err

@@ -2,6 +2,7 @@
   "sample": true,
   "generated_at": "2026-11-27T18:00:00Z",
   "player": {
+    "player_id": "00000000-0000-0000-0000-000000000001",
     "nickname": "NEYL",
     "country": "pt",
     "region": "Europa",
@@ -10,7 +11,11 @@
     "elo_week_change": 64,
     "faceit_url": "https://www.faceit.com/en/players/NEYL"
   },
-  "lobby": { "name": "VILA REAL DINAMITOS", "position": 2, "players": 15 },
+  "lobby": {
+    "name": "VILA REAL DINAMITOS",
+    "position": 2,
+    "players": 15
+  },
   "week": {
     "start": "2026-11-23",
     "end": "2026-11-29",
@@ -21,13 +26,33 @@
     "adr": 84.1,
     "headshot_pct": 51,
     "mvps_per_match": 2.3,
-    "score": 78.0,
+    "score": 78,
     "breakdown": [
-      { "metric": "kd_ratio", "value": 1.24, "pct_of_best": 90 },
-      { "metric": "adr", "value": 84.1, "pct_of_best": 92 },
-      { "metric": "headshot_pct", "value": 51, "pct_of_best": 93 },
-      { "metric": "win_rate", "value": 67, "pct_of_best": 93 },
-      { "metric": "mvps_per_match", "value": 2.3, "pct_of_best": 88 }
+      {
+        "metric": "kd_ratio",
+        "value": 1.24,
+        "pct_of_best": 90
+      },
+      {
+        "metric": "adr",
+        "value": 84.1,
+        "pct_of_best": 92
+      },
+      {
+        "metric": "headshot_pct",
+        "value": 51,
+        "pct_of_best": 93
+      },
+      {
+        "metric": "win_rate",
+        "value": 67,
+        "pct_of_best": 93
+      },
+      {
+        "metric": "mvps_per_match",
+        "value": 2.3,
+        "pct_of_best": 88
+      }
     ]
   },
   "lifetime": {
@@ -39,30 +64,203 @@
     "mvps_per_match": null
   },
   "elo_history": [
-    { "date": "2026-10-31", "elo": 1690 },
-    { "date": "2026-11-02", "elo": 1702 },
-    { "date": "2026-11-04", "elo": 1688 },
-    { "date": "2026-11-06", "elo": 1715 },
-    { "date": "2026-11-08", "elo": 1731 },
-    { "date": "2026-11-10", "elo": 1720 },
-    { "date": "2026-11-12", "elo": 1744 },
-    { "date": "2026-11-14", "elo": 1739 },
-    { "date": "2026-11-16", "elo": 1752 },
-    { "date": "2026-11-18", "elo": 1716 },
-    { "date": "2026-11-20", "elo": 1741 },
-    { "date": "2026-11-22", "elo": 1758 },
-    { "date": "2026-11-24", "elo": 1749 },
-    { "date": "2026-11-26", "elo": 1771 },
-    { "date": "2026-11-27", "elo": 1780 }
+    {
+      "date": "2026-10-31",
+      "elo": 1690
+    },
+    {
+      "date": "2026-11-02",
+      "elo": 1702
+    },
+    {
+      "date": "2026-11-04",
+      "elo": 1688
+    },
+    {
+      "date": "2026-11-06",
+      "elo": 1715
+    },
+    {
+      "date": "2026-11-08",
+      "elo": 1731
+    },
+    {
+      "date": "2026-11-10",
+      "elo": 1720
+    },
+    {
+      "date": "2026-11-12",
+      "elo": 1744
+    },
+    {
+      "date": "2026-11-14",
+      "elo": 1739
+    },
+    {
+      "date": "2026-11-16",
+      "elo": 1752
+    },
+    {
+      "date": "2026-11-18",
+      "elo": 1716
+    },
+    {
+      "date": "2026-11-20",
+      "elo": 1741
+    },
+    {
+      "date": "2026-11-22",
+      "elo": 1758
+    },
+    {
+      "date": "2026-11-24",
+      "elo": 1749
+    },
+    {
+      "date": "2026-11-26",
+      "elo": 1771
+    },
+    {
+      "date": "2026-11-27",
+      "elo": 1780
+    }
   ],
   "matches": [
-    { "finished_at": "2026-11-27T21:40:00Z", "map": "de_mirage", "won": true, "rounds_won": 13, "rounds_lost": 9, "kills": 24, "deaths": 15, "assists": 4, "kd_ratio": 1.60, "adr": 96.4, "headshot_pct": 54, "mvps": 4 },
-    { "finished_at": "2026-11-27T20:55:00Z", "map": "de_inferno", "won": true, "rounds_won": 13, "rounds_lost": 11, "kills": 19, "deaths": 17, "assists": 6, "kd_ratio": 1.12, "adr": 81.2, "headshot_pct": 47, "mvps": 2 },
-    { "finished_at": "2026-11-26T22:10:00Z", "map": "de_ancient", "won": false, "rounds_won": 10, "rounds_lost": 13, "kills": 15, "deaths": 18, "assists": 3, "kd_ratio": 0.83, "adr": 68.7, "headshot_pct": 40, "mvps": 1 },
-    { "finished_at": "2026-11-25T21:30:00Z", "map": "de_nuke", "won": true, "rounds_won": 13, "rounds_lost": 7, "kills": 21, "deaths": 12, "assists": 5, "kd_ratio": 1.75, "adr": 92.0, "headshot_pct": 57, "mvps": 3 },
-    { "finished_at": "2026-11-24T22:45:00Z", "map": "de_anubis", "won": false, "rounds_won": 8, "rounds_lost": 13, "kills": 13, "deaths": 17, "assists": 7, "kd_ratio": 0.76, "adr": 64.5, "headshot_pct": 38, "mvps": 0 },
-    { "finished_at": "2026-11-23T21:15:00Z", "map": "de_dust2", "won": true, "rounds_won": 16, "rounds_lost": 14, "kills": 27, "deaths": 21, "assists": 5, "kd_ratio": 1.29, "adr": 88.1, "headshot_pct": 52, "mvps": 4 },
-    { "finished_at": "2026-11-22T20:30:00Z", "map": "de_mirage", "won": true, "rounds_won": 13, "rounds_lost": 5, "kills": 18, "deaths": 9, "assists": 2, "kd_ratio": 2.00, "adr": 90.3, "headshot_pct": 61, "mvps": 2 },
-    { "finished_at": "2026-11-21T22:00:00Z", "map": "de_train", "won": false, "rounds_won": 11, "rounds_lost": 13, "kills": 17, "deaths": 19, "assists": 4, "kd_ratio": 0.89, "adr": 72.9, "headshot_pct": 41, "mvps": 1 }
+    {
+      "match_id": "1-00000000-0000-0000-0000-000000000010",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/1-00000000-0000-0000-0000-000000000010",
+      "finished_at": "2026-11-27T21:40:00Z",
+      "map": "de_mirage",
+      "won": true,
+      "rounds_won": 13,
+      "rounds_lost": 9,
+      "kills": 24,
+      "deaths": 15,
+      "assists": 4,
+      "kd_ratio": 1.6,
+      "adr": 96.4,
+      "headshot_pct": 54,
+      "mvps": 4,
+      "rating": 1.62
+    },
+    {
+      "match_id": "1-00000000-0000-0000-0000-000000000011",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/1-00000000-0000-0000-0000-000000000011",
+      "finished_at": "2026-11-27T20:55:00Z",
+      "map": "de_inferno",
+      "won": true,
+      "rounds_won": 13,
+      "rounds_lost": 11,
+      "kills": 19,
+      "deaths": 17,
+      "assists": 6,
+      "kd_ratio": 1.12,
+      "adr": 81.2,
+      "headshot_pct": 47,
+      "mvps": 2,
+      "rating": 1.18
+    },
+    {
+      "match_id": "1-00000000-0000-0000-0000-000000000012",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/1-00000000-0000-0000-0000-000000000012",
+      "finished_at": "2026-11-26T22:10:00Z",
+      "map": "de_ancient",
+      "won": false,
+      "rounds_won": 10,
+      "rounds_lost": 13,
+      "kills": 15,
+      "deaths": 18,
+      "assists": 3,
+      "kd_ratio": 0.83,
+      "adr": 68.7,
+      "headshot_pct": 40,
+      "mvps": 1,
+      "rating": 0.86
+    },
+    {
+      "match_id": "1-00000000-0000-0000-0000-000000000013",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/1-00000000-0000-0000-0000-000000000013",
+      "finished_at": "2026-11-25T21:30:00Z",
+      "map": "de_nuke",
+      "won": true,
+      "rounds_won": 13,
+      "rounds_lost": 7,
+      "kills": 21,
+      "deaths": 12,
+      "assists": 5,
+      "kd_ratio": 1.75,
+      "adr": 92,
+      "headshot_pct": 57,
+      "mvps": 3,
+      "rating": 1.71
+    },
+    {
+      "match_id": "1-00000000-0000-0000-0000-000000000014",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/1-00000000-0000-0000-0000-000000000014",
+      "finished_at": "2026-11-24T22:45:00Z",
+      "map": "de_anubis",
+      "won": false,
+      "rounds_won": 8,
+      "rounds_lost": 13,
+      "kills": 13,
+      "deaths": 17,
+      "assists": 7,
+      "kd_ratio": 0.76,
+      "adr": 64.5,
+      "headshot_pct": 38,
+      "mvps": 0,
+      "rating": 0.79
+    },
+    {
+      "match_id": "1-00000000-0000-0000-0000-000000000015",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/1-00000000-0000-0000-0000-000000000015",
+      "finished_at": "2026-11-23T21:15:00Z",
+      "map": "de_dust2",
+      "won": true,
+      "rounds_won": 16,
+      "rounds_lost": 14,
+      "kills": 27,
+      "deaths": 21,
+      "assists": 5,
+      "kd_ratio": 1.29,
+      "adr": 88.1,
+      "headshot_pct": 52,
+      "mvps": 4,
+      "rating": 1.27
+    },
+    {
+      "match_id": "1-00000000-0000-0000-0000-000000000016",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/1-00000000-0000-0000-0000-000000000016",
+      "finished_at": "2026-11-22T20:30:00Z",
+      "map": "de_mirage",
+      "won": true,
+      "rounds_won": 13,
+      "rounds_lost": 5,
+      "kills": 18,
+      "deaths": 9,
+      "assists": 2,
+      "kd_ratio": 2,
+      "adr": 90.3,
+      "headshot_pct": 61,
+      "mvps": 2,
+      "rating": 1.88
+    },
+    {
+      "match_id": "1-00000000-0000-0000-0000-000000000017",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/1-00000000-0000-0000-0000-000000000017",
+      "finished_at": "2026-11-21T22:00:00Z",
+      "map": "de_train",
+      "won": false,
+      "rounds_won": 11,
+      "rounds_lost": 13,
+      "kills": 17,
+      "deaths": 19,
+      "assists": 4,
+      "kd_ratio": 0.89,
+      "adr": 72.9,
+      "headshot_pct": 41,
+      "mvps": 1,
+      "rating": 0.91
+    }
   ]
 }

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { NotFoundError, fetchPlayer } from '../api'
 import SampleNotice from '../components/SampleNotice.vue'
-import { fixed, formatDay, formatWeek, mapName, thousands } from '../lib/format'
+import { fixed, formatDay, formatMatchDate, formatWeek, mapName, thousands } from '../lib/format'
 import type { MetricKey, PeriodStats, PlayerData } from '../types'
 
 const props = defineProps<{ nickname: string }>()
@@ -69,6 +69,15 @@ const metrics = computed(() => {
 })
 
 const recent = computed(() => (data.value?.matches ?? []).slice(0, 5))
+
+const matchDate = formatMatchDate
+
+/** Cor do rating: verde a partir de 1.2, vermelho abaixo de 0.9. */
+function ratingClass(r: number): string {
+  if (r >= 1.2) return 'rating-good'
+  if (r < 0.9) return 'rating-bad'
+  return 'rating-ok'
+}
 
 // Gráfico do Elo: escala vertical ajustada ao mínimo e máximo do período.
 const chart = computed(() => {
@@ -284,33 +293,62 @@ const chart = computed(() => {
         <table class="data-table">
           <thead>
             <tr>
+              <th scope="col">Data</th>
               <th scope="col">Resultado</th>
-              <th scope="col">Mapa</th>
-              <th scope="col">Score</th>
+              <th scope="col" class="right">
+                <abbr title="Rating 1.0 da HLTV, calculado a partir de kills, mortes, rondas e multi-kills">Rating</abbr>
+              </th>
               <th scope="col">K / D / A</th>
               <th scope="col" class="right">K/D</th>
               <th scope="col" class="right">ADR</th>
               <th scope="col" class="right">HS%</th>
               <th scope="col" class="right">MVPs</th>
-              <th scope="col" class="right">Data</th>
+              <th scope="col">Mapa</th>
+              <th scope="col"><span class="sr-only">Partida na FACEIT</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="data.matches.length === 0">
-              <td colspan="9" class="muted">Sem partidas BO1 de matchmaking recentes.</td>
+              <td colspan="10" class="muted">Sem partidas BO1 de matchmaking recentes.</td>
             </tr>
-            <tr v-for="m in data.matches" :key="m.match_id ?? m.finished_at">
+            <tr v-for="m in data.matches" :key="m.match_id" :class="m.won ? 'row-win' : 'row-loss'">
               <td>
-                <span :class="m.won ? 'badge-win' : 'badge-loss'">{{ m.won ? 'Vitória' : 'Derrota' }}</span>
+                <div class="date-day">{{ matchDate(m.finished_at).day }}</div>
+                <div class="muted small">{{ matchDate(m.finished_at).time }}</div>
               </td>
-              <td class="map">{{ mapName(m.map) }}</td>
-              <td class="text-2">{{ m.rounds_won }} – {{ m.rounds_lost }}</td>
+              <td>
+                <span :class="m.won ? 'badge-win' : 'badge-loss'">{{ m.won ? 'V' : 'D' }}</span>
+                <span class="score-line">{{ m.rounds_won }} : {{ m.rounds_lost }}</span>
+              </td>
+              <td class="right">
+                <span :class="['rating', ratingClass(m.rating)]">{{ fixed(m.rating) }}</span>
+              </td>
               <td>{{ m.kills }} / {{ m.deaths }} / {{ m.assists }}</td>
               <td class="right strong">{{ fixed(m.kd_ratio) }}</td>
               <td class="right">{{ fixed(m.adr, 1) }}</td>
               <td class="right">{{ m.headshot_pct }}%</td>
               <td class="right">{{ m.mvps }}</td>
-              <td class="right muted">{{ formatDay(m.finished_at.slice(0, 10)) }}</td>
+              <td>
+                <span class="map-cell">
+                  <img v-if="m.map_image" :src="m.map_image" alt="" class="map-icon" width="28" height="28" loading="lazy" referrerpolicy="no-referrer" />
+                  <span class="map">{{ mapName(m.map) }}</span>
+                </span>
+              </td>
+              <td>
+                <a
+                  :href="m.faceit_url"
+                  target="_blank"
+                  rel="noopener"
+                  class="match-link"
+                  :aria-label="`Abrir a partida de ${mapName(m.map)} na FACEIT`"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 4h6v6" />
+                    <path d="M10 14L20 4" />
+                    <path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5" />
+                  </svg>
+                </a>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -600,6 +638,61 @@ const chart = computed(() => {
 }
 .map {
   font-weight: 500;
+}
+.row-win td:first-child {
+  box-shadow: inset 3px 0 0 var(--win);
+}
+.row-loss td:first-child {
+  box-shadow: inset 3px 0 0 var(--loss-border);
+}
+.date-day {
+  font-weight: 600;
+}
+.score-line {
+  margin-left: 8px;
+  font-weight: 600;
+}
+.rating {
+  display: inline-block;
+  min-width: 48px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  text-align: center;
+}
+.rating-good {
+  background: #12361f;
+  color: #7ee2a8;
+}
+.rating-ok {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.rating-bad {
+  background: var(--loss-bg);
+  color: var(--loss);
+}
+.map-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.map-icon {
+  border-radius: 6px;
+  object-fit: cover;
+}
+.match-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--link);
+}
+.match-link:hover {
+  background: var(--surface-2);
+  color: var(--link-hover);
 }
 .text-2 {
   color: var(--text-2);

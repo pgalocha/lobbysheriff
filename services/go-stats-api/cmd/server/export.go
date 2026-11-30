@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/buildinfo"
 	"github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/config"
 	"github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/export"
 	"github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/sheriff"
@@ -91,6 +92,7 @@ func runExport(ctx context.Context, cfg config.FACEIT, args []string, logger *sl
 	}
 
 	attrs := []any{
+		"version", buildinfo.String(),
 		"lobby", lobby.Name,
 		"players", len(res.Players),
 		"missing", len(res.Lobby.Missing),

@@ -7,7 +7,7 @@ function row(nickname: string, score: number | null, matches = 5): RankingRow {
 }
 
 function win(nickname: string, week_start: string, score: number): WeeklySheriff {
-  return { nickname, week_start, week_end: week_start, score, matches: 5 }
+  return { player_id: `id-${nickname}`, nickname, week_start, week_end: week_start, score, matches: 5 }
 }
 
 describe('rankPlayers', () => {

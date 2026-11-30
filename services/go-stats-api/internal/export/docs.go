@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/faceit"
 	"github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/sheriff"
 )
 
@@ -75,8 +76,11 @@ func playerDoc(c collected, e sheriff.Entry, elo []EloPoint, w sheriff.Week, lob
 		}
 		matches = append(matches, MatchDoc{
 			MatchID:     m.ID,
+			FaceitURL:   m.FaceitURL,
 			FinishedAt:  m.FinishedAt.UTC().Format(time.RFC3339),
 			Map:         m.Map,
+			MapImage:    c.mapImages[faceit.MapKey(m.Map)],
+			Rating:      round(m.Rating(), 2),
 			Won:         m.Won,
 			RoundsWon:   m.RoundsWon,
 			RoundsLost:  m.RoundsLost,
@@ -93,6 +97,7 @@ func playerDoc(c collected, e sheriff.Entry, elo []EloPoint, w sheriff.Week, lob
 	return PlayerDoc{
 		GeneratedAt: generatedAt,
 		Player: PlayerInfo{
+			PlayerID:      p.PlayerID,
 			Nickname:      p.Nickname,
 			Avatar:        p.Avatar,
 			Country:       p.Country,

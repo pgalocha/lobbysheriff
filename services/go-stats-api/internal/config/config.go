@@ -26,8 +26,8 @@ type Config struct {
 
 // FACEIT é o acesso à FACEIT Data API v4.
 //
-// A APIKey não é exigida pelo Load, porque os subcomandos migrate e
-// healthcheck não falam com a FACEIT; o servidor chama Validate no arranque.
+// A APIKey não é exigida pelo Load: só os subcomandos faceit e export falam
+// com a FACEIT, e chamam Validate. (O servidor está dormente e ainda não a usa.)
 type FACEIT struct {
 	APIKey  string
 	BaseURL string

@@ -218,3 +218,34 @@ func TestWeekBoundaries(t *testing.T) {
 		t.Error("esperava erro com data inválida")
 	}
 }
+
+func TestRating(t *testing.T) {
+	tests := []struct {
+		name string
+		m    Match
+		want float64
+	}{
+		{name: "sem rondas", m: Match{}, want: 0},
+		{
+			// Jogador "médio": KPR 0.679, SPR 0.317 e RMK 1.277 dão 1.0.
+			name: "médias de referência",
+			m:    Match{RoundsWon: 500, RoundsLost: 500, Kills: 679, Deaths: 683, DoubleKills: 299},
+			want: 1.0,
+		},
+		{
+			// 24 rondas, 24 kills (1 por ronda), 12 mortes.
+			// KR 1/0.679 = 1.4728; SR 0.5/0.317 = 1.5773; RMK 1/1.277 = 0.7831
+			// (1.4728 + 0.7*1.5773 + 0.7831) / 2.7 = 1.2445
+			name: "uma kill por ronda",
+			m:    Match{RoundsWon: 13, RoundsLost: 11, Kills: 24, Deaths: 12},
+			want: 1.2445,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.m.Rating(); math.Abs(got-tt.want) > 0.001 {
+				t.Errorf("Rating = %.4f, esperava %.4f", got, tt.want)
+			}
+		})
+	}
+}
