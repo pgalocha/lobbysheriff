@@ -174,22 +174,15 @@ jobs:
           path: .export/data/state.json
           retention-days: 90
 
-  deploy:
-    name: Publicar no GitHub Pages
+  # Junta o build e os dados num artefacto "github-pages". Fica num job à parte
+  # do deploy: no mesmo job, o deploy-pages pode procurar o artefacto antes de
+  # ele estar listado e falhar com "No artifacts named github-pages".
+  package:
+    name: Preparar o site
     needs: [build, export]
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    # Um deploy de cada vez; um deploy em curso não é cancelado.
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -205,5 +198,21 @@ jobs:
         with:
           path: site
 
+  deploy:
+    name: Publicar no GitHub Pages
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Um deploy de cada vez; um deploy em curso não é cancelado.
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
