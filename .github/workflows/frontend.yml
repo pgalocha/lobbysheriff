@@ -167,7 +167,7 @@ jobs:
           # -buildvcs=false: no container o checkout pertence a outro utilizador;
           # a versão (commit) vai por -ldflags.
           go run -buildvcs=false \
-            -ldflags "-X github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/buildinfo.Version=${GITHUB_SHA::12}" \
+            -ldflags "-X github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/buildinfo.Version=$(echo "$GITHUB_SHA" | cut -c1-12)" \
             ./cmd/server export \
             -lobby ../../config/lobby.json \
             -out ../../.export/data \
