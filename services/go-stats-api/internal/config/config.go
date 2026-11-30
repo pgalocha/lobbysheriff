@@ -96,19 +96,34 @@ func Load() (Config, error) {
 			Port:     l.port("REDIS_PORT", 6379),
 			Password: l.string("REDIS_PASSWORD", ""),
 		},
-		FACEIT: FACEIT{
-			APIKey:     l.string("FACEIT_API_KEY", ""),
-			BaseURL:    l.string("FACEIT_API_BASE_URL", "https://open.faceit.com/data/v4"),
-			Timeout:    l.duration("FACEIT_HTTP_TIMEOUT", 10*time.Second),
-			RateLimit:  l.intRange("FACEIT_RATE_LIMIT", 10, 1, 20),
-			MaxRetries: l.intRange("FACEIT_MAX_RETRIES", 3, 0, 10),
-		},
+		FACEIT: l.faceit(),
 	}
 
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil
+}
+
+// LoadFACEIT lê só a configuração da FACEIT. Usado pelos subcomandos que não
+// tocam no MySQL nem no Redis (faceit, export), por exemplo no GitHub Actions.
+func LoadFACEIT() (FACEIT, error) {
+	var errs []error
+	f := loader{errs: &errs}.faceit()
+	if err := errors.Join(errs...); err != nil {
+		return FACEIT{}, err
+	}
+	return f, nil
+}
+
+func (l loader) faceit() FACEIT {
+	return FACEIT{
+		APIKey:     l.string("FACEIT_API_KEY", ""),
+		BaseURL:    l.string("FACEIT_API_BASE_URL", "https://open.faceit.com/data/v4"),
+		Timeout:    l.duration("FACEIT_HTTP_TIMEOUT", 10*time.Second),
+		RateLimit:  l.intRange("FACEIT_RATE_LIMIT", 10, 1, 20),
+		MaxRetries: l.intRange("FACEIT_MAX_RETRIES", 3, 0, 10),
+	}
 }
 
 // Addr devolve o endereço onde o servidor HTTP escuta.

@@ -40,6 +40,7 @@ jobs:
         run: |
           paths=(
             "$SERVICE_DIR"
+            config/lobby.json
             contracts/openapi/go-stats-api.yaml
             postman/go-stats-api.postman_collection.json
             scripts/contracts.sh

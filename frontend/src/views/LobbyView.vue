@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { fetchLobby } from '../api'
 import CrownIcon from '../components/CrownIcon.vue'
 import SampleNotice from '../components/SampleNotice.vue'
-import { fixed, formatLisbonDateTime, formatWeek } from '../lib/format'
+import { fixed, formatLisbonDateTime, formatLisbonShort, formatWeek } from '../lib/format'
 import { rankPlayers, topScores, topTitles } from '../lib/sheriff'
 import type { LobbyData } from '../types'
 
@@ -54,6 +54,7 @@ const leaderStats = computed(() => {
         <p class="muted">
           {{ data.ranking.length }} jogadores · CS2 · só partidas BO1 de matchmaking
         </p>
+        <p class="muted small">Atualizado a {{ formatLisbonShort(data.generated_at) }} (de hora a hora)</p>
       </div>
       <div class="hero-stats">
         <div class="stat-box">
@@ -93,6 +94,21 @@ const leaderStats = computed(() => {
         </div>
       </dl>
     </section>
+    <section v-else class="leader leader-empty" aria-labelledby="leader-title">
+      <div class="leader-crown"><CrownIcon :size="58" /></div>
+      <div class="leader-text">
+        <span id="leader-title" class="leader-eyebrow">Líder da semana</span>
+        <h2 class="leader-name">Ainda sem líder</h2>
+        <p class="leader-line">
+          Ninguém tem ainda {{ data.rules.min_matches }} partidas BO1 esta semana. A coroação é no
+          {{ formatLisbonDateTime(data.week.crowning_at) }}.
+        </p>
+      </div>
+    </section>
+
+    <p v-if="data.missing?.length" class="muted small missing" role="note">
+      Não encontrados na FACEIT nesta atualização: {{ data.missing.join(', ') }}. Mudaram de nick?
+    </p>
 
     <div class="columns">
       <section id="ranking" class="card ranking">
@@ -249,6 +265,13 @@ const leaderStats = computed(() => {
   border: 1px solid var(--blue);
   border-radius: 18px;
   box-shadow: 0 0 36px rgba(47, 140, 255, 0.22);
+}
+.leader-empty {
+  border-color: var(--border);
+  box-shadow: none;
+}
+.missing {
+  margin: 0;
 }
 .leader-crown {
   width: 112px;

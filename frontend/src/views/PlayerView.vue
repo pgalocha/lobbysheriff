@@ -62,7 +62,9 @@ const metrics = computed(() => {
       value: week ? `${d.week.wins} / ${s.matches}` : `${s.win_rate}%`,
       sub: week ? `${s.win_rate}% de vitórias` : `${thousands(s.matches)} partidas`,
     },
-    { label: 'MVPs', value: fixed(s.mvps_per_match, 1), sub: 'por partida' },
+    s.mvps_per_match === null
+      ? { label: 'MVPs', value: '—', sub: 'a FACEIT não dá MVPs no lifetime' }
+      : { label: 'MVPs', value: fixed(s.mvps_per_match, 1), sub: 'por partida' },
   ]
 })
 
@@ -113,7 +115,18 @@ const chart = computed(() => {
     <SampleNotice v-if="data.sample" />
 
     <section class="card profile">
-      <div class="avatar num" aria-hidden="true">{{ data.player.nickname.slice(0, 2).toUpperCase() }}</div>
+      <img
+        v-if="data.player.avatar"
+        :src="data.player.avatar"
+        alt=""
+        class="avatar"
+        width="96"
+        height="96"
+        referrerpolicy="no-referrer"
+      />
+      <div v-else class="avatar num" aria-hidden="true">
+        {{ data.player.nickname.slice(0, 2).toUpperCase() }}
+      </div>
       <div class="profile-text">
         <div class="profile-name-row">
           <h1 class="profile-name">{{ data.player.nickname }}</h1>
@@ -255,6 +268,10 @@ const chart = computed(() => {
           <span>{{ formatDay(chart.middle.date) }}</span>
           <span>{{ formatDay(chart.last.date) }}</span>
         </div>
+        <p v-else class="note small">
+          Elo atual: {{ thousands(data.player.elo) }}. A FACEIT não dá o histórico de Elo, por isso o
+          LobbySheriff guarda um valor por dia; o gráfico aparece a partir do segundo dia.
+        </p>
       </section>
     </div>
 
@@ -279,7 +296,10 @@ const chart = computed(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="m in data.matches" :key="m.finished_at">
+            <tr v-if="data.matches.length === 0">
+              <td colspan="9" class="muted">Sem partidas BO1 de matchmaking recentes.</td>
+            </tr>
+            <tr v-for="m in data.matches" :key="m.match_id ?? m.finished_at">
               <td>
                 <span :class="m.won ? 'badge-win' : 'badge-loss'">{{ m.won ? 'Vitória' : 'Derrota' }}</span>
               </td>
@@ -317,6 +337,7 @@ const chart = computed(() => {
   width: 96px;
   height: 96px;
   flex: 0 0 auto;
+  object-fit: cover;
   display: flex;
   align-items: center;
   justify-content: center;

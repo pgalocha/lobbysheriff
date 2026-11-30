@@ -7,7 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 LobbySheriff: cockpit de estatísticas FACEIT (CS2) para grupos de amigos ("lobbies"), com
 rankings e o "LobbySheriff da Semana". Monorepo de microsserviços, *Database per Service*.
 Fase atual: **Fase 1, `services/go-stats-api`** (Go 1.27 + Fiber v3) e `frontend` (Vue 3 +
-Vite, publicado no GitHub Pages; por agora lê dados de exemplo em `frontend/public/mock/`).
+Vite, no GitHub Pages). Sem servidor por agora: o `go-stats-api export` corre de hora a hora no
+GitHub Actions, gera JSON com os dados da FACEIT do lobby fixo (`config/lobby.json`) e o site
+lê-os (`frontend/README.md`). Regras do Sheriff em `internal/sheriff`.
 `php-players-api` e `gateway` (Nginx) ainda não existem.
 
 **Regras obrigatórias:** [`.claude/skills/regras-desenvolvimento/SKILL.md`](.claude/skills/regras-desenvolvimento/SKILL.md).
@@ -96,4 +98,6 @@ fixadas por SHA; versões de ferramentas sempre fixas (e com pelo menos duas sem
 
 **Deploy**: `k8s/` com Kustomize (`base/` + `overlays/{staging,production}`). `config.env`
 versionado (ConfigMap); `secrets.env` ignorado pelo Git e gerado no CI a partir dos GitHub
-Environments. A `FACEIT_API_KEY` só existe no backend; testes e CI fazem mock da FACEIT.
+Environments. A `FACEIT_API_KEY` só existe no backend; testes e CI fazem mock da FACEIT. A única
+exceção é o job `export` de `frontend.yml` (só no `master`), que usa a key do Environment
+`faceit` para gerar os dados do site.

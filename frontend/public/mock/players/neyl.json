@@ -36,7 +36,7 @@
     "kd_ratio": 1.12,
     "adr": 79.3,
     "headshot_pct": 48,
-    "mvps_per_match": 1.8
+    "mvps_per_match": null
   },
   "elo_history": [
     { "date": "2026-10-31", "elo": 1690 },

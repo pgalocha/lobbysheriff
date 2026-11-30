@@ -3,14 +3,28 @@
 Site do LobbySheriff: Vue 3 + Vite + TypeScript, publicado no GitHub Pages em
 <https://pgalocha.github.io/lobbysheriff/>.
 
-## Fase atual: dados de exemplo
+## De onde vêm os dados
 
-O site lê ficheiros JSON estáticos em [`public/mock/`](public/mock/): `lobby.json` e
-`players/<nick em minúsculas>.json`. Os nicks são os do lobby fixo; os números são
-inventados. O formato (em [`src/types.ts`](src/types.ts)) segue o das futuras respostas da
-API do `go-stats-api`, em snake_case. Quando a API existir, só muda [`src/api.ts`](src/api.ts).
+Não há servidor nem base de dados: o site lê ficheiros JSON estáticos.
 
-A FACEIT nunca é chamada a partir do browser: a `FACEIT_API_KEY` só existe no backend.
+| Pasta | Quando | Origem |
+|---|---|---|
+| `data/` | Produção (GitHub Pages) | Gerados de hora a hora pelo `go-stats-api export` no GitHub Actions, com a FACEIT real. **Não estão no repositório.** |
+| [`public/mock/`](public/mock/) | `npm run dev` e testes | Dados de exemplo (nicks reais, números inventados). |
+
+O formato está em [`src/types.ts`](src/types.ts) e tem de ficar igual a
+[`internal/export/types.go`](../services/go-stats-api/internal/export/types.go). É também o
+formato previsto para a futura API, por isso, quando ela existir, só muda
+[`src/api.ts`](src/api.ts). A FACEIT nunca é chamada a partir do browser: a `FACEIT_API_KEY` só
+existe no GitHub Actions (Environment `faceit`).
+
+Ficheiros em `data/`:
+
+- `lobby.json`: semana em curso, ranking e Galeria de Sheriffs.
+- `players/<nick em minúsculas>.json`: perfil de cada jogador.
+- `state.json`: estado que passa de uma execução para a seguinte (Sheriffs coroados e
+  histórico diário de Elo). Cada execução lê-o do site publicado e guarda uma cópia como
+  artefacto `state-backup` (90 dias).
 
 ## Páginas
 
@@ -21,12 +35,18 @@ A FACEIT nunca é chamada a partir do browser: a `FACEIT_API_KEY` só existe no 
 
 As rotas usam `#` porque o GitHub Pages não reencaminha caminhos para o `index.html`.
 
-## Regras do Sheriff no frontend ([`src/lib/sheriff.ts`](src/lib/sheriff.ts))
+## Regras do Sheriff
 
-- Ranking: pontuação descendente; empate, mais partidas. Abaixo do mínimo (2 partidas) fica
-  no fim, sem posição.
-- Top 5: melhores pontuações semanais de sempre, descendente.
-- Top 3 títulos: mais títulos, descendente; empate, maior pontuação semanal.
+Calculadas no Go ([`internal/sheriff`](../services/go-stats-api/internal/sheriff/)); o
+frontend só ordena para mostrar ([`src/lib/sheriff.ts`](src/lib/sheriff.ts)).
+
+- Só partidas BO1 de matchmaking. Semana de segunda 00:00 a domingo 23:59, hora de Lisboa.
+- Pontua quem tiver pelo menos 2 partidas na semana. Cada métrica (K/D, ADR, HS%, % de
+  vitórias, MVPs por partida) vale a % do melhor do lobby; pesos iguais por agora.
+- Ranking: pontuação descendente; empate, mais partidas.
+- Coroação: a primeira execução depois de domingo 23:59 fecha a semana. Sem ninguém com o
+  mínimo, não há Sheriff.
+- Galeria: top 5 pontuações de sempre; top 3 em títulos (empate: maior pontuação semanal).
 
 ## Comandos
 
@@ -34,10 +54,10 @@ No Dev Container (tem Node 26), dentro de `frontend/`:
 
 ```bash
 npm ci
-npm run dev          # http://localhost:5173/lobbysheriff/
+npm run dev          # http://localhost:5173/lobbysheriff/ (dados de exemplo)
 npm test             # vitest
 npm run typecheck    # vue-tsc
-npm run build        # gera dist/
+npm run build        # gera dist/ (sem data/: essa vem do export)
 ```
 
 Sem Dev Container, num container descartável (a partir de `frontend/`):
@@ -49,5 +69,16 @@ docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/app -w /app -
 
 ## Deploy
 
-O workflow [`.github/workflows/frontend.yml`](../.github/workflows/frontend.yml) corre tipos,
-testes e build em cada PR, e publica no GitHub Pages em cada push para `master`.
+[`.github/workflows/frontend.yml`](../.github/workflows/frontend.yml):
+
+- Em cada PR: tipos, testes e build.
+- Em cada push para `master`, de hora a hora (minuto 17) e com "Run workflow": export da
+  FACEIT, build e publicação no GitHub Pages.
+
+Para mudar o lobby (nome ou nicks), editar [`config/lobby.json`](../config/lobby.json).
+
+### Recuperar o histórico
+
+Se o `data/state.json` do site se perder, o workflow falha de propósito (para não recomeçar a
+galeria do zero). Para recuperar: descarregar o artefacto `state-backup` da última execução
+bem-sucedida e publicá-lo, ou pedir ajuda para o repor.

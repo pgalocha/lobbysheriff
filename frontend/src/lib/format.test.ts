@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDay, formatLisbonDateTime, formatWeek, mapName, thousands } from './format'
+import { formatDay, formatLisbonDateTime, formatLisbonShort, formatWeek, mapName, thousands } from './format'
 
 describe('formatWeek', () => {
   const tests = [
@@ -27,12 +27,19 @@ describe('formatLisbonDateTime', () => {
   const tests = [
     { name: 'inverno (UTC+0)', iso: '2026-11-29T23:59:00Z', want: 'domingo, 29 nov, 23:59' },
     { name: 'verão (UTC+1)', iso: '2026-06-28T22:59:00Z', want: 'domingo, 28 jun, 23:59' },
+    { name: 'dia com um dígito', iso: '2026-12-06T23:59:00Z', want: 'domingo, 6 dez, 23:59' },
   ]
   for (const tt of tests) {
     it(tt.name, () => {
       expect(formatLisbonDateTime(tt.iso)).toBe(tt.want)
     })
   }
+})
+
+describe('formatLisbonShort', () => {
+  it('omite o dia da semana', () => {
+    expect(formatLisbonShort('2026-12-02T14:07:00Z')).toBe('2 dez, 14:07')
+  })
 })
 
 describe('mapName e thousands', () => {
