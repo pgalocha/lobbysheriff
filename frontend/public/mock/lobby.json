@@ -1,0 +1,41 @@
+{
+  "sample": true,
+  "generated_at": "2026-11-27T18:00:00Z",
+  "lobby": { "name": "VILA REAL DINAMITOS" },
+  "rules": { "min_matches": 2 },
+  "week": {
+    "start": "2026-11-23",
+    "end": "2026-11-29",
+    "crowning_at": "2026-11-29T23:59:00Z",
+    "matches": 52
+  },
+  "ranking": [
+    { "nickname": "NEYL", "matches": 6, "wins": 4, "kd_ratio": 1.24, "adr": 84.1, "headshot_pct": 51, "mvps_per_match": 2.3, "score": 78.0 },
+    { "nickname": "defaulTt", "matches": 6, "wins": 3, "kd_ratio": 1.02, "adr": 75.8, "headshot_pct": 47, "mvps_per_match": 1.7, "score": 63.4 },
+    { "nickname": "Deadshot7", "matches": 7, "wins": 5, "kd_ratio": 1.38, "adr": 91.2, "headshot_pct": 55, "mvps_per_match": 2.6, "score": 84.3 },
+    { "nickname": "zlynx", "matches": 5, "wins": 3, "kd_ratio": 1.15, "adr": 80.9, "headshot_pct": 49, "mvps_per_match": 1.8, "score": 71.2 },
+    { "nickname": "topaivo", "matches": 7, "wins": 4, "kd_ratio": 0.98, "adr": 74.1, "headshot_pct": 45, "mvps_per_match": 1.4, "score": 60.2 },
+    { "nickname": "FACC32", "matches": 3, "wins": 1, "kd_ratio": 0.90, "adr": 69.5, "headshot_pct": 41, "mvps_per_match": 1.0, "score": 51.3 },
+    { "nickname": "ivotopa", "matches": 4, "wins": 2, "kd_ratio": 0.86, "adr": 66.8, "headshot_pct": 43, "mvps_per_match": 1.0, "score": 48.7 },
+    { "nickname": "SirElRafa", "matches": 9, "wins": 5, "kd_ratio": 1.08, "adr": 78.3, "headshot_pct": 44, "mvps_per_match": 1.9, "score": 68.5 },
+    { "nickname": "Nahead", "matches": 3, "wins": 1, "kd_ratio": 0.81, "adr": 64.0, "headshot_pct": 37, "mvps_per_match": 0.7, "score": 45.9 },
+    { "nickname": "kSHARK", "matches": 8, "wins": 5, "kd_ratio": 1.19, "adr": 82.4, "headshot_pct": 46, "mvps_per_match": 2.0, "score": 74.6 },
+    { "nickname": "l1pg0d", "matches": 5, "wins": 2, "kd_ratio": 0.95, "adr": 71.6, "headshot_pct": 50, "mvps_per_match": 1.2, "score": 57.8 },
+    { "nickname": "GUIKO", "matches": 4, "wins": 2, "kd_ratio": 1.11, "adr": 76.0, "headshot_pct": 42, "mvps_per_match": 1.5, "score": 65.1 },
+    { "nickname": "magnETo_-", "matches": 6, "wins": 3, "kd_ratio": 0.92, "adr": 70.2, "headshot_pct": 39, "mvps_per_match": 1.3, "score": 54.0 },
+    { "nickname": "zorgmc", "matches": 2, "wins": 1, "kd_ratio": 1.05, "adr": 77.0, "headshot_pct": 44, "mvps_per_match": 1.5, "score": 66.0 },
+    { "nickname": "profeceta", "matches": 1, "wins": 0, "kd_ratio": 0.70, "adr": 58.2, "headshot_pct": 35, "mvps_per_match": 0.0, "score": null }
+  ],
+  "sheriffs": [
+    { "nickname": "kSHARK", "week_start": "2026-11-16", "week_end": "2026-11-22", "score": 86.4, "matches": 8 },
+    { "nickname": "NEYL", "week_start": "2026-11-09", "week_end": "2026-11-15", "score": 81.7, "matches": 7 },
+    { "nickname": "Deadshot7", "week_start": "2026-11-02", "week_end": "2026-11-08", "score": 88.1, "matches": 9 },
+    { "nickname": "SirElRafa", "week_start": "2026-10-26", "week_end": "2026-11-01", "score": 79.5, "matches": 10 },
+    { "nickname": "kSHARK", "week_start": "2026-10-19", "week_end": "2026-10-25", "score": 83.0, "matches": 6 },
+    { "nickname": "zlynx", "week_start": "2026-10-12", "week_end": "2026-10-18", "score": 80.2, "matches": 5 },
+    { "nickname": "NEYL", "week_start": "2026-10-05", "week_end": "2026-10-11", "score": 85.2, "matches": 8 },
+    { "nickname": "kSHARK", "week_start": "2026-09-28", "week_end": "2026-10-04", "score": 77.9, "matches": 7 },
+    { "nickname": "Deadshot7", "week_start": "2026-09-21", "week_end": "2026-09-27", "score": 82.6, "matches": 6 },
+    { "nickname": "GUIKO", "week_start": "2026-09-14", "week_end": "2026-09-20", "score": 76.4, "matches": 4 }
+  ]
+}

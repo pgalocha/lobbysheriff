@@ -1,0 +1,149 @@
+/* Paleta do logótipo: navy, azul elétrico, dourado da coroa e laranja FACEIT. */
+:root {
+  --bg: #0a0f1c;
+  --bg-header: #0d1426;
+  --surface: #111a2e;
+  --surface-2: #16213a;
+  --surface-glow: #0f1830;
+  --border: #1f2c47;
+  --text: #e6eefb;
+  --text-soft: #c9d5ea;
+  --text-2: #b7c4db;
+  --muted: #93a3bf;
+  --blue: #2f8cff;
+  --blue-light: #3b9eff;
+  --link: #5ab0ff;
+  --link-hover: #8fcbff;
+  --gold: #f2b33d;
+  --orange: #ff8a2a;
+  --win: #4cc38a;
+  --loss-bg: #3a1e24;
+  --loss: #ff9a9a;
+  --loss-border: #f06a6a;
+  --font-display: 'Saira', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--link);
+}
+a:hover {
+  color: var(--link-hover);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+}
+
+table {
+  border-collapse: collapse;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.card {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 13px;
+}
+
+.num {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  font-size: 14px;
+}
+.data-table th {
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+}
+.data-table .right {
+  text-align: right;
+}
+
+.badge-win,
+.badge-loss {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge-win {
+  background: var(--win);
+  color: var(--bg);
+}
+.badge-loss {
+  background: var(--loss-bg);
+  color: var(--loss);
+  border: 1px solid var(--loss-border);
+}
+
+.state-message {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--text-2);
+}
+
+@media (min-width: 640px) {
+  .container {
+    padding: 0 24px;
+  }
+}

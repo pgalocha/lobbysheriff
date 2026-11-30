@@ -6,8 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 LobbySheriff: cockpit de estatísticas FACEIT (CS2) para grupos de amigos ("lobbies"), com
 rankings e o "LobbySheriff da Semana". Monorepo de microsserviços, *Database per Service*.
-Fase atual: **Fase 1, `services/go-stats-api`** (Go 1.27 + Fiber v3). `php-players-api`,
-`frontend` (Vue 3) e `gateway` (Nginx) ainda não existem.
+Fase atual: **Fase 1, `services/go-stats-api`** (Go 1.27 + Fiber v3) e `frontend` (Vue 3 +
+Vite, publicado no GitHub Pages; por agora lê dados de exemplo em `frontend/public/mock/`).
+`php-players-api` e `gateway` (Nginx) ainda não existem.
 
 **Regras obrigatórias:** [`.claude/skills/regras-desenvolvimento/SKILL.md`](.claude/skills/regras-desenvolvimento/SKILL.md).
 As mais importantes:
@@ -32,6 +33,9 @@ go generate ./...                                     # regenera internal/api a 
 go run ./cmd/server migrate up | down [N] | version   # migrations
 
 scripts/contracts.sh lint | postman | newman | breaking <base-sha>   # na raiz
+
+cd frontend && npm ci && npm run dev   # site em :5173/lobbysheriff/ (ver frontend/README.md)
+npm test && npm run typecheck && npm run build
 ```
 
 No host (terminal Ubuntu, raiz do repo). `docker compose` corre **aqui**, não dentro do Dev
