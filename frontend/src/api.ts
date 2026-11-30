@@ -3,8 +3,12 @@ import type { LobbyData, PlayerData } from './types'
 /** O recurso pedido não existe (ex.: jogador sem perfil). */
 export class NotFoundError extends Error {}
 
-// Na fase atual os dados são ficheiros estáticos em public/mock/.
-const dataBase = `${import.meta.env.BASE_URL}mock/`
+// Os dados são ficheiros estáticos no próprio site. Em produção vêm de data/,
+// gerados de hora a hora pelo `go-stats-api export` no GitHub Actions; em
+// desenvolvimento e nos testes usam-se os de exemplo em public/mock/.
+// VITE_DATA_DIR permite escolher outra pasta (ex.: VITE_DATA_DIR=data no dev).
+const dataDir = import.meta.env.VITE_DATA_DIR ?? (import.meta.env.DEV ? 'mock' : 'data')
+const dataBase = `${import.meta.env.BASE_URL}${dataDir}/`
 
 async function getJSON<T>(path: string): Promise<T> {
   const res = await fetch(dataBase + path)

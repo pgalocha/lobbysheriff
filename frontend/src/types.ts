@@ -1,6 +1,7 @@
-// Formato dos dados mostrados pelo frontend. Na fase atual vêm de ficheiros
-// JSON estáticos (public/mock/); mais tarde virão da API do go-stats-api, com
-// o mesmo formato (snake_case, como no contrato OpenAPI).
+// Formato dos dados mostrados pelo frontend. Vêm de ficheiros JSON estáticos
+// gerados pelo `go-stats-api export` (services/go-stats-api/internal/export/
+// types.go, que tem de ficar igual a este); mais tarde virão da API, com o
+// mesmo formato (snake_case).
 
 /** Linha do ranking semanal de um lobby. score é null abaixo do mínimo de partidas. */
 export interface RankingRow {
@@ -40,6 +41,8 @@ export interface LobbyData {
   }
   ranking: RankingRow[]
   sheriffs: WeeklySheriff[]
+  /** Nicks do lobby que não foram encontrados na FACEIT nesta execução. */
+  missing?: string[]
 }
 
 export type MetricKey = 'kd_ratio' | 'adr' | 'headshot_pct' | 'win_rate' | 'mvps_per_match'
@@ -50,10 +53,12 @@ export interface PeriodStats {
   kd_ratio: number
   adr: number
   headshot_pct: number
-  mvps_per_match: number
+  /** null quando a FACEIT não o fornece (o lifetime não tem MVPs). */
+  mvps_per_match: number | null
 }
 
 export interface PlayerMatch {
+  match_id?: string
   finished_at: string
   map: string
   won: boolean
@@ -73,6 +78,7 @@ export interface PlayerData {
   generated_at: string
   player: {
     nickname: string
+    avatar?: string
     country: string
     region: string
     skill_level: number

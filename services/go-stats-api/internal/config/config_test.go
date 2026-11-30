@@ -122,3 +122,24 @@ func TestLoadErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadFACEITWithoutDatabase(t *testing.T) {
+	for _, k := range []string{"STATS_DB_NAME", "STATS_DB_USER", "STATS_DB_PASSWORD"} {
+		t.Setenv(k, "")
+	}
+	t.Setenv("FACEIT_API_KEY", "k")
+	t.Setenv("FACEIT_RATE_LIMIT", "5")
+
+	f, err := LoadFACEIT()
+	if err != nil {
+		t.Fatalf("LoadFACEIT não devia exigir o MySQL: %v", err)
+	}
+	if f.APIKey != "k" || f.RateLimit != 5 || f.MaxRetries != 3 {
+		t.Errorf("FACEIT = %+v", f)
+	}
+
+	t.Setenv("FACEIT_RATE_LIMIT", "50")
+	if _, err := LoadFACEIT(); err == nil {
+		t.Error("esperava erro com FACEIT_RATE_LIMIT fora do intervalo")
+	}
+}

@@ -64,6 +64,25 @@ describe('LobbyView', () => {
     expect(titles).toEqual(['kSHARK', 'Deadshot7', 'NEYL'])
   })
 
+  it('semana sem ninguém com o mínimo e galeria vazia', async () => {
+    const lobby = JSON.parse(readFileSync(resolve(mockDir, 'lobby.json'), 'utf8'))
+    lobby.sample = false
+    lobby.ranking = lobby.ranking.map((r: { score: number | null }) => ({ ...r, score: null }))
+    lobby.sheriffs = []
+    lobby.missing = ['sumiu']
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(lobby), { headers: { 'content-type': 'application/json' } })),
+    )
+    const w = await render('/')
+
+    expect(w.find('.leader-name').text()).toBe('Ainda sem líder')
+    expect(w.text()).toContain('Ainda não há Sheriffs coroados')
+    expect(w.find('.titles').exists()).toBe(false)
+    expect(w.text()).toContain('Não encontrados na FACEIT nesta atualização: sumiu')
+    expect(w.find('.sample-notice').exists()).toBe(false)
+  })
+
   it('mostra um erro quando o lobby não carrega', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('falhou', { status: 500 })))
     const w = await render('/')
@@ -82,7 +101,9 @@ describe('PlayerView', () => {
     expect(w.findAll('.metric-value').map((m) => m.text())).toContain('4 / 6')
 
     await w.findAll('.tab')[1]!.trigger('click')
-    expect(w.findAll('.metric-value').map((m) => m.text())).toContain('53%')
+    const lifetime = w.findAll('.metric-value').map((m) => m.text())
+    expect(lifetime).toContain('53%')
+    expect(lifetime.at(-1)).toBe('—') // a FACEIT não dá MVPs no lifetime
     expect(w.findAll('tbody tr')).toHaveLength(8)
   })
 

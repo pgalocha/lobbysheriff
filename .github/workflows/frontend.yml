@@ -1,24 +1,41 @@
 name: frontend
 
-# Corre em TODOS os PRs para master/staging (sem filtro `paths`), para poder ser
-# um check obrigatório no ruleset. Quando o PR não mexe no frontend, o job
-# `changes` faz os restantes ficarem "skipped".
+# Site do LobbySheriff no GitHub Pages (https://pgalocha.github.io/lobbysheriff/).
 #
-# No push para master publica o site no GitHub Pages
-# (https://pgalocha.github.io/lobbysheriff/). Requer, uma vez, em
-# Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# - PRs para master/staging: tipos, testes e build do frontend. Corre em TODOS
+#   os PRs (sem filtro `paths`) para poder ser check obrigatório; o job
+#   `changes` faz os restantes ficarem "skipped" quando o frontend não muda.
+# - Push para master, de hora a hora e manualmente (Run workflow): gera os
+#   dados reais (`go-stats-api export`, com a FACEIT), faz o build e publica.
+#
+# Os dados não vão para o repositório: são publicados só no site. O estado que
+# passa de uma execução para a seguinte (Sheriffs coroados, histórico de Elo)
+# é o data/state.json publicado; cada execução lê-o do site e também o guarda
+# como artefacto (90 dias), para recuperação.
+#
+# Requer: Settings → Pages → Source "GitHub Actions"; Environment "faceit"
+# (só o branch master) com o secret FACEIT_API_KEY.
 on:
   pull_request:
     branches: [master, staging]
   push:
     branches: [master, staging]
+  schedule:
+    - cron: "17 * * * *" # de hora a hora, ao minuto 17 (menos fila que à hora certa)
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# Uma execução de cada vez por branch: duas exportações em paralelo podiam
+# perder um Sheriff coroado. Nos PRs, um push novo cancela o anterior.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Publica só a partir do master (push, agendamento ou manual).
+  PUBLISH: ${{ github.ref == 'refs/heads/master' && github.event_name != 'pull_request' }}
 
 jobs:
   changes:
@@ -41,7 +58,9 @@ jobs:
             frontend
             .github/workflows/frontend.yml
           )
-          if [ -z "$BASE_SHA" ] || [[ "$BASE_SHA" =~ ^0+$ ]] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+          if [ "$PUBLISH" = "true" ]; then
+            changed=true   # a publicar: corre sempre
+          elif [ -z "$BASE_SHA" ] || [[ "$BASE_SHA" =~ ^0+$ ]] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
             changed=true   # sem base fiável: corre tudo
           elif git diff --quiet "$BASE_SHA" HEAD -- "${paths[@]}"; then
             changed=false
@@ -79,16 +98,86 @@ jobs:
       - name: Build
         run: npx vite build
 
-      - name: Artefacto do GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - name: Guardar o build
+        if: env.PUBLISH == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          name: frontend-dist
           path: frontend/dist
+          retention-days: 1
+
+  export:
+    name: Dados da FACEIT
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: faceit
+    # Mesma imagem (e versão de Go) do job de testes do go-stats-api.
+    container: golangci/golangci-lint:v2.15.0
+    env:
+      SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # O state.json só pode faltar na primeira execução (site ainda sem
+      # data/lobby.json). Em qualquer outro caso falha, para não recomeçar a
+      # galeria do zero por causa de um erro de rede.
+      - name: Estado da execução anterior
+        id: state
+        run: |
+          mkdir -p .export
+          bust="?t=$(date +%s)"
+          code=$(curl -sS -o .export/prev-state.json -w '%{http_code}' "$SITE_URL/data/state.json$bust" || echo 000)
+          case "$code" in
+            200)
+              echo "path=$PWD/.export/prev-state.json" >> "$GITHUB_OUTPUT"
+              echo "state.json anterior encontrado" ;;
+            404)
+              lobby=$(curl -sS -o /dev/null -w '%{http_code}' "$SITE_URL/data/lobby.json$bust" || echo 000)
+              if [ "$lobby" = "404" ]; then
+                echo "::notice::Primeira execução: a galeria de Sheriffs começa vazia."
+                echo "path=" >> "$GITHUB_OUTPUT"
+              else
+                echo "::error::O site tem data/lobby.json mas não data/state.json (HTTP $lobby). Recupera o state.json do artefacto 'state-backup' de uma execução anterior."
+                exit 1
+              fi ;;
+            *)
+              echo "::error::Não foi possível ler $SITE_URL/data/state.json (HTTP $code)."
+              exit 1 ;;
+          esac
+
+      - name: Export
+        working-directory: services/go-stats-api
+        env:
+          FACEIT_API_KEY: ${{ secrets.FACEIT_API_KEY }}
+          PREV_STATE: ${{ steps.state.outputs.path }}
+        run: |
+          # -buildvcs=false: no container o checkout pertence a outro utilizador.
+          go run -buildvcs=false ./cmd/server export \
+            -lobby ../../config/lobby.json \
+            -out ../../.export/data \
+            ${PREV_STATE:+-state "$PREV_STATE"}
+
+      - name: Guardar os dados
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-data
+          path: .export/data
+          retention-days: 1
+
+      - name: Cópia de segurança do estado
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: state-backup
+          path: .export/data/state.json
+          retention-days: 90
 
   deploy:
     name: Publicar no GitHub Pages
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [build, export]
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -102,5 +191,19 @@ jobs:
       group: github-pages
       cancel-in-progress: false
     steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend-dist
+          path: site
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-data
+          path: site/data
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

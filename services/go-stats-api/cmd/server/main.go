@@ -10,6 +10,10 @@
 //	go-stats-api migrate version    mostra a versão atual do schema
 //	go-stats-api faceit player <nickname>      perfil e estatísticas CS2 (diagnóstico,
 //	go-stats-api faceit last-match <nickname>  usa a FACEIT real; JSON no stdout)
+//	go-stats-api export -lobby F -out DIR [-state F]
+//	                          gera os JSON do site (GitHub Pages); ver internal/export
+//
+// faceit e export só precisam das variáveis FACEIT_*.
 package main
 
 import (
@@ -42,15 +46,21 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
+	cmd := ""
+	if len(os.Args) > 1 {
+		cmd = os.Args[1]
+	}
+
+	// faceit e export só falam com a FACEIT: não exigem MySQL nem Redis (o
+	// export corre no GitHub Actions, sem base de dados).
+	if cmd == "faceit" || cmd == "export" {
+		os.Exit(runFACEITCommand(cmd, os.Args[2:], logger))
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		logger.Error("configuração inválida", "error", err)
 		os.Exit(1)
-	}
-
-	cmd := ""
-	if len(os.Args) > 1 {
-		cmd = os.Args[1]
 	}
 
 	switch cmd {
@@ -64,14 +74,6 @@ func main() {
 	case "migrate":
 		if err := runMigrate(cfg.MySQL, os.Args[2:], logger); err != nil {
 			logger.Error("migrate falhou", "error", err)
-			os.Exit(1)
-		}
-	case "faceit":
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		err := runFACEIT(ctx, cfg.FACEIT, os.Args[2:], os.Stdout)
-		stop()
-		if err != nil {
-			logger.Error("faceit falhou", "error", err)
 			os.Exit(1)
 		}
 	default:

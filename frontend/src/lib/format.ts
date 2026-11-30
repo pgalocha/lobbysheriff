@@ -37,7 +37,13 @@ export function formatLisbonDateTime(iso: string): string {
   }).formatToParts(new Date(iso))
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
   const month = months[Number(get('month')) - 1]
-  return `${get('weekday')}, ${get('day')} ${month}, ${get('hour')}:${get('minute')}`
+  // Number(): com o mês numérico, o pt-PT devolve o dia com zero ("02").
+  return `${get('weekday')}, ${Number(get('day'))} ${month}, ${get('hour')}:${get('minute')}`
+}
+
+/** Instante em hora de Lisboa, sem dia da semana: "2 dez, 14:07". */
+export function formatLisbonShort(iso: string): string {
+  return formatLisbonDateTime(iso).replace(/^[^,]+, /, '')
 }
 
 /** "de_mirage" → "Mirage" */

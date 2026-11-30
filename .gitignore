@@ -46,6 +46,8 @@ pnpm-debug.log*
 
 # ─── Docker / dados locais ───────────────────────────────────────
 data/
+# Saída local do `go-stats-api export` (dados reais da FACEIT: nunca no Git)
+.export/
 docker-compose.override.yml
 
 # ─── Temporários de ferramentas (ex.: Portman cria ./tmp/) ─────────
