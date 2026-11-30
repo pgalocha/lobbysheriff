@@ -41,9 +41,16 @@ updates:
   #   schedule:
   #     interval: weekly
 
-  # - package-ecosystem: npm
-  #   directory: /frontend
-  #   schedule:
-  #     interval: weekly
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    # Versões publicadas há pelo menos duas semanas (regra do projeto).
+    cooldown:
+      default-days: 14
+    groups:
+      vue-vite:
+        patterns: ["vue", "vue-*", "@vue/*", "vite", "@vitejs/*", "vitest", "typescript"]
 
-  # Acrescentar ao bloco "docker" acima: /services/php-players-api e /frontend
+  # Acrescentar ao bloco "docker" acima: /services/php-players-api (e /frontend se
+  # passar a ter Dockerfile)

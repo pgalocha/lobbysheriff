@@ -1,0 +1,106 @@
+name: frontend
+
+# Corre em TODOS os PRs para master/staging (sem filtro `paths`), para poder ser
+# um check obrigatório no ruleset. Quando o PR não mexe no frontend, o job
+# `changes` faz os restantes ficarem "skipped".
+#
+# No push para master publica o site no GitHub Pages
+# (https://pgalocha.github.io/lobbysheriff/). Requer, uma vez, em
+# Settings → Pages → Build and deployment → Source: "GitHub Actions".
+on:
+  pull_request:
+    branches: [master, staging]
+  push:
+    branches: [master, staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Deteção de alterações
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      frontend: ${{ steps.diff.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          paths=(
+            frontend
+            .github/workflows/frontend.yml
+          )
+          if [ -z "$BASE_SHA" ] || [[ "$BASE_SHA" =~ ^0+$ ]] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            changed=true   # sem base fiável: corre tudo
+          elif git diff --quiet "$BASE_SHA" HEAD -- "${paths[@]}"; then
+            changed=false
+          else
+            changed=true
+          fi
+          echo "frontend=$changed" >> "$GITHUB_OUTPUT"
+          echo "frontend alterado: $changed"
+
+  build:
+    name: Tipos, testes e build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Mesma versão de Node do Dev Container.
+    container: node:26-bookworm
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Dependências
+        run: npm ci --no-audit --no-fund
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Testes
+        run: npm test
+
+      - name: Build
+        run: npx vite build
+
+      - name: Artefacto do GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: frontend/dist
+
+  deploy:
+    name: Publicar no GitHub Pages
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Um deploy de cada vez; um deploy em curso não é cancelado.
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
