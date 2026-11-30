@@ -1,20 +1,20 @@
 {
   "name": "VILA REAL DINAMITOS",
   "players": [
-    "NEYL",
-    "defaulTt",
-    "Deadshot7",
-    "zlynx",
-    "topaivo",
-    "FACC32",
-    "ivotopa",
-    "SirElRafa",
-    "Nahead",
-    "kSHARK",
-    "l1pg0d",
-    "GUIKO",
-    "magnETo_-",
-    "zorgmc",
-    "profeceta"
+    { "player_id": "1654afd6-1c3b-4e9f-8c81-c5987d19fe32", "nickname": "NEYL" },
+    { "player_id": "1408b5d8-f343-4cb4-87ca-70188d56c0e0", "nickname": "defaulTt" },
+    { "player_id": "0111abfe-66f3-4ea1-b7fb-8c76b232d7b4", "nickname": "Deadshot7" },
+    { "player_id": "140e3251-a7e6-4a45-813d-35e4710b3bb2", "nickname": "zlynx" },
+    { "player_id": "2489ca0b-4832-4adb-868b-25b949638dc0", "nickname": "topaivo" },
+    { "player_id": "2e451527-902c-4825-8107-ca4a39878b1d", "nickname": "FACC32" },
+    { "player_id": "3de66e4a-dc94-472d-823c-bf44fcff4ca0", "nickname": "ivotopa" },
+    { "player_id": "442627a3-bd4a-4dd1-89eb-f6ec540e580e", "nickname": "SirElRafa" },
+    { "player_id": "560bf229-cc52-42fc-8aa3-ffdf3f11d9f4", "nickname": "Nahead" },
+    { "player_id": "96773330-a397-4d1b-979b-fdd05bbd0d0c", "nickname": "kSHARK" },
+    { "player_id": "8ebcda78-2f3c-4862-b2dd-0ca1a4929658", "nickname": "l1pg0d" },
+    { "player_id": "eafbb51c-6b32-4b4d-9227-8d41dd4399fe", "nickname": "GUIKO" },
+    { "player_id": "fa6788ba-1011-43de-8813-a3f46fc2aaca", "nickname": "magnETo_-" },
+    { "player_id": "2b9a77e9-39af-4c24-9b28-0d9ebfed4749", "nickname": "zorgmc" },
+    { "player_id": "022d7104-d302-4399-bd41-eb35bdd5fc73", "nickname": "profeceta" }
   ]
 }

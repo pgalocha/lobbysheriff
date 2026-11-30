@@ -31,6 +31,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/buildinfo"
 	"github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/config"
 	"github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/database"
 	"github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/health"
@@ -126,13 +127,9 @@ func runMigrate(cfg config.MySQL, args []string, logger *slog.Logger) error {
 }
 
 func run(cfg config.Config, logger *slog.Logger) error {
-	// A key da FACEIT só é exigida aqui: migrate e healthcheck não a usam.
-	faceitClient, err := newFACEITClient(cfg.FACEIT)
-	if err != nil {
-		return err
-	}
-	// Ainda sem consumidores: o worker de sincronização (internal/sync) vai recebê-lo.
-	_ = faceitClient
+	// O servidor está dormente até à fase do servidor: por agora os dados do
+	// site vêm do subcomando export (GitHub Actions). Só expõe os health
+	// checks; a FACEIT, o sync e os endpoints de lobby entram nessa fase.
 
 	// sql.Open e redis.NewClient não abrem ligações: a app arranca mesmo com
 	// o MySQL/Redis em baixo, e o /readyz reporta-o até ficarem disponíveis.
@@ -165,7 +162,7 @@ func run(cfg config.Config, logger *slog.Logger) error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		logger.Info("a arrancar go-stats-api", "addr", cfg.Addr(), "env", cfg.Env)
+		logger.Info("a arrancar go-stats-api", "addr", cfg.Addr(), "env", cfg.Env, "version", buildinfo.String())
 		errCh <- app.Listen(cfg.Addr(), fiber.ListenConfig{DisableStartupMessage: true})
 	}()
 

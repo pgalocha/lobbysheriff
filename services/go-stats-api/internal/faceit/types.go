@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -42,6 +43,36 @@ type PlayerStats struct {
 	PlayerID string         `json:"player_id"`
 	GameID   string         `json:"game_id"`
 	Lifetime map[string]any `json:"lifetime"`
+	// Segments: estatísticas por mapa (Type "Map"), com a imagem do mapa.
+	Segments []StatsSegment `json:"segments"`
+}
+
+// StatsSegment é um segmento das estatísticas (ex.: um mapa).
+type StatsSegment struct {
+	Label      string `json:"label"` // ex.: "Mirage", "Dust2"
+	Type       string `json:"type"`  // "Map"
+	Mode       string `json:"mode"`  // "5v5"
+	ImgSmall   string `json:"img_small"`
+	ImgRegular string `json:"img_regular"`
+}
+
+// MapImages devolve a imagem pequena de cada mapa, por nome normalizado
+// (MapKey).
+func (s PlayerStats) MapImages() map[string]string {
+	out := map[string]string{}
+	for _, seg := range s.Segments {
+		if seg.Type == "Map" && seg.ImgSmall != "" {
+			out[MapKey(seg.Label)] = seg.ImgSmall
+		}
+	}
+	return out
+}
+
+// MapKey normaliza o nome de um mapa para comparar o "Map" das partidas
+// ("de_dust2") com o label dos segmentos ("Dust2", "Dust 2").
+func MapKey(name string) string {
+	k := strings.ToLower(strings.TrimPrefix(strings.ToLower(name), "de_"))
+	return strings.NewReplacer(" ", "", "_", "", "-", "").Replace(k)
 }
 
 // MatchHistory é uma página do histórico de partidas

@@ -56,6 +56,7 @@ jobs:
         run: |
           paths=(
             frontend
+            contracts/openapi/go-stats-api.yaml
             .github/workflows/frontend.yml
           )
           if [ "$PUBLISH" = "true" ]; then
@@ -88,6 +89,15 @@ jobs:
 
       - name: Dependências
         run: npm ci --no-audit --no-fund
+
+      - name: Tipos gerados correspondem ao contrato
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          npm run gen:types
+          git diff --exit-code -- src/contract.gen.ts || {
+            echo "::error::src/contract.gen.ts desatualizado face a contracts/openapi/go-stats-api.yaml. Corre 'npm run gen:types' e faz commit."
+            exit 1
+          }
 
       - name: Tipos
         run: npm run typecheck
@@ -154,8 +164,11 @@ jobs:
           FACEIT_API_KEY: ${{ secrets.FACEIT_API_KEY }}
           PREV_STATE: ${{ steps.state.outputs.path }}
         run: |
-          # -buildvcs=false: no container o checkout pertence a outro utilizador.
-          go run -buildvcs=false ./cmd/server export \
+          # -buildvcs=false: no container o checkout pertence a outro utilizador;
+          # a versão (commit) vai por -ldflags.
+          go run -buildvcs=false \
+            -ldflags "-X github.com/pgalocha/lobbysheriff/services/go-stats-api/internal/buildinfo.Version=${GITHUB_SHA::12}" \
+            ./cmd/server export \
             -lobby ../../config/lobby.json \
             -out ../../.export/data \
             ${PREV_STATE:+-state "$PREV_STATE"}

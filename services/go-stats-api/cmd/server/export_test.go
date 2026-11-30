@@ -15,14 +15,14 @@ import (
 
 func TestRunExport(t *testing.T) {
 	cfg := fakeFACEITConfig(t, map[string]string{
-		"/players?nickname=sheriff":                        "player.json",
+		"/players/" + fixturePlayerID:                      "player.json",
 		"/players/" + fixturePlayerID + "/stats/cs2":       "player_stats.json",
 		"/players/" + fixturePlayerID + "/history":         "history.json",
 		"/players/" + fixturePlayerID + "/games/cs2/stats": "player_match_stats_list.json",
 	})
 	dir := t.TempDir()
 	lobbyPath := filepath.Join(dir, "lobby.json")
-	if err := os.WriteFile(lobbyPath, []byte(`{"name":"Teste","players":["sheriff","ninguem"]}`), 0o600); err != nil {
+	if err := os.WriteFile(lobbyPath, []byte(`{"name":"Teste","players":[{"player_id":"`+fixturePlayerID+`","nickname":"sheriff"},{"player_id":"00000000-0000-0000-0000-00000000dead","nickname":"ninguem"}]}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	out := filepath.Join(dir, "out")

@@ -13,14 +13,23 @@ import (
 // Lobby é o lobby fixo (config/lobby.json na raiz do repositório), até
 // existir o php-players-api.
 type Lobby struct {
-	Name    string   `json:"name"`
-	Players []string `json:"players"`
+	Name    string        `json:"name"`
+	Players []LobbyPlayer `json:"players"`
+}
+
+// LobbyPlayer identifica um jogador pelo player_id da FACEIT, que não muda
+// quando o jogador muda de nick. O nickname serve só para leitura humana (e
+// para os avisos); o nick mostrado no site vem sempre da FACEIT.
+// Para obter o player_id: go-stats-api faceit player <nick>.
+type LobbyPlayer struct {
+	PlayerID string `json:"player_id"`
+	Nickname string `json:"nickname"`
 }
 
 // maxPlayers limita o lobby: cada jogador custa 4 pedidos à FACEIT por execução.
 const maxPlayers = 50
 
-// Validate verifica o nome e os nicks (sem vazios nem repetidos).
+// Validate verifica o nome e os jogadores (sem vazios nem player_id repetidos).
 func (l Lobby) Validate() error {
 	if strings.TrimSpace(l.Name) == "" {
 		return errors.New("lobby sem nome")
@@ -30,14 +39,14 @@ func (l Lobby) Validate() error {
 	}
 	seen := map[string]bool{}
 	for _, p := range l.Players {
-		k := strings.ToLower(strings.TrimSpace(p))
-		if k == "" {
-			return errors.New("nick vazio no lobby")
+		id := strings.TrimSpace(p.PlayerID)
+		if id == "" || strings.TrimSpace(p.Nickname) == "" {
+			return fmt.Errorf("jogador sem player_id ou nickname no lobby: %+v", p)
 		}
-		if seen[k] {
-			return fmt.Errorf("nick repetido no lobby: %q", p)
+		if seen[id] {
+			return fmt.Errorf("player_id repetido no lobby: %s (%s)", id, p.Nickname)
 		}
-		seen[k] = true
+		seen[id] = true
 	}
 	return nil
 }

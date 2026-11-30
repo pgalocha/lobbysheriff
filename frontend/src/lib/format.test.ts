@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatDay, formatLisbonDateTime, formatLisbonShort, formatWeek, mapName, thousands } from './format'
+import {
+  formatDay,
+  formatLisbonDateTime,
+  formatLisbonShort,
+  formatMatchDate,
+  formatWeek,
+  mapName,
+  thousands,
+} from './format'
 
 describe('formatWeek', () => {
   const tests = [
@@ -34,6 +42,13 @@ describe('formatLisbonDateTime', () => {
       expect(formatLisbonDateTime(tt.iso)).toBe(tt.want)
     })
   }
+})
+
+describe('formatMatchDate', () => {
+  it('dia da semana abreviado e hora de Lisboa', () => {
+    expect(formatMatchDate('2026-11-26T21:17:00Z')).toEqual({ day: 'qui., 26 nov', time: '21:17' })
+    expect(formatMatchDate('2026-07-05T22:30:00Z')).toEqual({ day: 'dom., 5 jul', time: '23:30' })
+  })
 })
 
 describe('formatLisbonShort', () => {

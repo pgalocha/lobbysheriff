@@ -71,8 +71,19 @@ Sem Dev Container, o toolchain corre em containers descartáveis, ex.:
   falha se faltar algum), coleção Postman. Tudo no mesmo commit. Breaking changes são
   bloqueadas pela CI (oasdiff).
 
+**Dados do site** (fase atual, sem servidor): os schemas `LobbyData` e `PlayerData` do contrato
+são o formato dos JSON que o `go-stats-api export` publica e o frontend lê. Ao mudá-los:
+contrato, lint, `go generate`, código do export, `go test ./internal/export -run Golden -update`
+(rever o diff), `npm run gen:types` no frontend (gera `src/contract.gen.ts`) e dados de exemplo
+em `frontend/public/mock/` (o Go valida-os contra o contrato). A CI falha se algo ficar
+desalinhado.
+
 **go-stats-api** (`cmd/server/main.go`): o binário tem subcomandos: sem argumentos arranca o
-servidor; `healthcheck` (usado pelo `HEALTHCHECK` da imagem distroless, sem curl); `migrate`.
+servidor; `healthcheck` (usado pelo `HEALTHCHECK` da imagem distroless, sem curl); `migrate`;
+`faceit` (diagnóstico) e `export` (dados do site), que só precisam das variáveis `FACEIT_*`.
+**O servidor, o MySQL e o Redis estão dormentes** até à fase do servidor: o servidor só expõe os
+health checks e as migrations não têm consumidores. Não remover; não lhes acrescentar
+funcionalidades sem essa fase ser decidida.
 Config só por variáveis de ambiente (`internal/config`, falha no arranque se faltar algo).
 `internal/health` corre verificações em paralelo com timeout; `/livez` não depende de
 dependências, `/readyz` e `/health` verificam MySQL e Redis.

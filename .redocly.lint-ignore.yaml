@@ -10,3 +10,8 @@ contracts/openapi/go-stats-api.yaml:
   # no código Go; passa a ser referenciado quando existir a primeira rota com input.
   no-unused-components:
     - '#/components/schemas/Error'
+  # LobbyData e PlayerData são o formato dos JSON do site (GitHub Pages), gerados
+  # pelo `go-stats-api export`; passam a ser referenciados pelos endpoints de
+  # lobby e de jogador na fase do servidor.
+    - '#/components/schemas/LobbyData'
+    - '#/components/schemas/PlayerData'

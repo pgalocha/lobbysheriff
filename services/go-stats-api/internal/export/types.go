@@ -70,6 +70,7 @@ type PlayerDoc struct {
 
 // PlayerInfo são os dados do perfil FACEIT.
 type PlayerInfo struct {
+	PlayerID      string `json:"player_id"`
 	Nickname      string `json:"nickname"`
 	Avatar        string `json:"avatar,omitempty"`
 	Country       string `json:"country"`
@@ -124,8 +125,11 @@ type EloPoint struct {
 // MatchDoc é uma partida BO1 do jogador.
 type MatchDoc struct {
 	MatchID     string  `json:"match_id"`
+	FaceitURL   string  `json:"faceit_url"`
 	FinishedAt  string  `json:"finished_at"`
 	Map         string  `json:"map"`
+	MapImage    string  `json:"map_image,omitempty"`
+	Rating      float64 `json:"rating"`
 	Won         bool    `json:"won"`
 	RoundsWon   int     `json:"rounds_won"`
 	RoundsLost  int     `json:"rounds_lost"`

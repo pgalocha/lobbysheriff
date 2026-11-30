@@ -1,0 +1,150 @@
+{
+  "sample": false,
+  "generated_at": "2026-12-10T12:00:00Z",
+  "player": {
+    "player_id": "id-NEYL",
+    "nickname": "NEYL",
+    "country": "pt",
+    "region": "EU",
+    "skill_level": 8,
+    "elo": 2102,
+    "elo_week_change": 52,
+    "faceit_url": "https://www.faceit.com/en/players/NEYL"
+  },
+  "lobby": {
+    "name": "VILA REAL DINAMITOS",
+    "position": 1,
+    "players": 2
+  },
+  "week": {
+    "matches": 2,
+    "win_rate": 50,
+    "kd_ratio": 1.3,
+    "adr": 80.5,
+    "headshot_pct": 49,
+    "mvps_per_match": 2.5,
+    "start": "2026-12-07",
+    "end": "2026-12-13",
+    "wins": 1,
+    "score": 100,
+    "breakdown": [
+      {
+        "metric": "kd_ratio",
+        "value": 1.3,
+        "pct_of_best": 100
+      },
+      {
+        "metric": "adr",
+        "value": 80.5,
+        "pct_of_best": 100
+      },
+      {
+        "metric": "headshot_pct",
+        "value": 49,
+        "pct_of_best": 100
+      },
+      {
+        "metric": "win_rate",
+        "value": 50,
+        "pct_of_best": 100
+      },
+      {
+        "metric": "mvps_per_match",
+        "value": 2.5,
+        "pct_of_best": 100
+      }
+    ]
+  },
+  "lifetime": {
+    "matches": 412,
+    "win_rate": 53,
+    "kd_ratio": 1.12,
+    "adr": 79.3,
+    "headshot_pct": 48,
+    "mvps_per_match": null
+  },
+  "elo_history": [
+    {
+      "date": "2026-12-06",
+      "elo": 2050
+    },
+    {
+      "date": "2026-12-10",
+      "elo": 2102
+    }
+  ],
+  "matches": [
+    {
+      "match_id": "m2",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/m2",
+      "finished_at": "2026-12-09T21:00:00Z",
+      "map": "de_mirage",
+      "map_image": "https://img.test/mirage.jpg",
+      "rating": 0.74,
+      "won": false,
+      "rounds_won": 9,
+      "rounds_lost": 13,
+      "kills": 15,
+      "deaths": 18,
+      "assists": 3,
+      "kd_ratio": 0.83,
+      "adr": 80.5,
+      "headshot_pct": 47,
+      "mvps": 1
+    },
+    {
+      "match_id": "m1",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/m1",
+      "finished_at": "2026-12-08T21:00:00Z",
+      "map": "de_mirage",
+      "map_image": "https://img.test/mirage.jpg",
+      "rating": 1.34,
+      "won": true,
+      "rounds_won": 13,
+      "rounds_lost": 9,
+      "kills": 24,
+      "deaths": 12,
+      "assists": 3,
+      "kd_ratio": 2,
+      "adr": 80.5,
+      "headshot_pct": 50,
+      "mvps": 4
+    },
+    {
+      "match_id": "w2",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/w2",
+      "finished_at": "2026-12-03T21:00:00Z",
+      "map": "de_mirage",
+      "map_image": "https://img.test/mirage.jpg",
+      "rating": 1.3,
+      "won": true,
+      "rounds_won": 13,
+      "rounds_lost": 9,
+      "kills": 22,
+      "deaths": 11,
+      "assists": 3,
+      "kd_ratio": 2,
+      "adr": 80.5,
+      "headshot_pct": 50,
+      "mvps": 2
+    },
+    {
+      "match_id": "w1",
+      "faceit_url": "https://www.faceit.com/en/cs2/room/w1",
+      "finished_at": "2026-12-02T21:00:00Z",
+      "map": "de_mirage",
+      "map_image": "https://img.test/mirage.jpg",
+      "rating": 1.26,
+      "won": true,
+      "rounds_won": 13,
+      "rounds_lost": 9,
+      "kills": 20,
+      "deaths": 10,
+      "assists": 3,
+      "kd_ratio": 2,
+      "adr": 80.5,
+      "headshot_pct": 50,
+      "mvps": 3
+    }
+  ]
+}
