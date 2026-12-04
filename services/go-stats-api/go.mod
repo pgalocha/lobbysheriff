@@ -7,7 +7,7 @@ require (
 	github.com/go-sql-driver/mysql v1.10.2
 	github.com/gofiber/fiber/v3 v3.7.0
 	github.com/golang-migrate/migrate/v4 v4.20.1
-	github.com/redis/go-redis/v9 v9.24.0
+	github.com/redis/go-redis/v9 v9.24.1
 	golang.org/x/time v0.16.0
 )
 
